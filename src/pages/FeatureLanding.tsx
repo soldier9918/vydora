@@ -14,6 +14,7 @@ export default function FeatureLanding({ page }: { page: FeaturePage }) {
         <p className="text-xs uppercase tracking-widest text-primary">{page.eyebrow}</p>
         <h1 className="mt-3 text-4xl font-extrabold md:text-5xl">{page.h1}</h1>
         <p className="mt-5 max-w-2xl text-lg text-muted-foreground">{page.intro}</p>
+        {page.slug === "faceless-youtube-channel" && <p className="mt-4"><Link to="/faceless-channel-ideas" className="text-primary hover:underline">Explore 30 faceless channel ideas →</Link></p>}
         <div className="mt-8"><Button size="lg" asChild><Link to={page.cta.to}>{page.cta.label}</Link></Button></div>
 
         <section className="mt-16">

@@ -11,6 +11,7 @@ export default function Guides() {
         <p className="text-xs uppercase tracking-widest text-primary">Creator hub</p>
         <h1 className="mt-3 text-4xl font-extrabold md:text-5xl">Guides for growing a YouTube channel with AI</h1>
         <p className="mt-5 max-w-2xl text-lg text-muted-foreground">Practical, no-fluff articles on niches, monetisation, Shorts, repurposing and series planning.</p>
+        <p className="mt-5"><Link to="/faceless-channel-ideas" className="font-semibold text-primary hover:underline">Explore 30 faceless channel ideas →</Link></p>
         <div className="mt-10 grid gap-5 md:grid-cols-2">
           {GUIDES.map((g) => (
             <Link key={g.slug} to={`/guides/${g.slug}`} className="group rounded-2xl border border-border bg-card p-6 transition-colors hover:border-primary">

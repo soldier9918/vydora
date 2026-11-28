@@ -76,6 +76,7 @@ export default function SiteHeader() {
             </>
           ) : (
             <>
+              <Button variant="ghost" asChild className={`${navBtn} ${on("/faceless-channel-ideas")}`}><Link to="/faceless-channel-ideas">Channel ideas</Link></Button>
               <Button variant="ghost" asChild className={`${navBtn} ${on("/community")}`}><Link to="/community" aria-current={on("/community") ? "page" : undefined}>Community</Link></Button>
               <Button variant="ghost" asChild className={`${navBtn} ${on("/pricing")}`}><Link to="/pricing" aria-current={on("/pricing") ? "page" : undefined}>Pricing</Link></Button>
               <Button variant="ghost" asChild className={`${navBtn} ${on("/billing")}`}><Link to="/billing" aria-current={on("/billing") ? "page" : undefined}>Billing</Link></Button>
@@ -138,6 +139,7 @@ export default function SiteHeader() {
               </>
             ) : (
               <>
+                <Link to="/faceless-channel-ideas" onClick={close} className={`${mobileLink} ${on("/faceless-channel-ideas")}`}>Channel ideas</Link>
                 <Link to="/community" onClick={close} className={`${mobileLink} ${on("/community")}`}>Community</Link>
                 <Link to="/pricing" onClick={close} className={`${mobileLink} ${on("/pricing")}`}>Pricing</Link>
                 <Link to="/billing" onClick={close} className={`${mobileLink} ${on("/billing")}`}>Billing</Link>

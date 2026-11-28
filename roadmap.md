@@ -1,4 +1,7 @@
 # SEO roadmap (from uploaded brief)
+- [x] Add faceless channel ideas directory with search, categories and draft handoff.
+- [x] Add crawler-readable directory FAQs; FAQ rich results retired by Google, so do not add ineffective FAQ markup.
+- [x] Verify directory, signup draft preservation and public discovery on desktop/mobile; 30 tests pass, three viewport flows checked without AI calls or payment changes.
 - [x] Task 1 – Crawler-readable pages (prerender)
 - [x] Task 2 – Homepage SEO
 - [x] Task 3 – Titles & descriptions

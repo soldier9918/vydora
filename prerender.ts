@@ -7,6 +7,7 @@ import { PUBLIC_PAGES, SITE, AUTH_PAGE, INDEPENDENCE_DISCLAIMER } from "./src/li
 import { FEATURE_PAGES } from "./src/lib/featurePages";
 import { GUIDES } from "./src/lib/guides";
 import { guidesForFeature } from "./src/lib/related";
+import { DIRECTORY_FAQS, FACELESS_IDEAS, facelessIdeaHref } from "./src/lib/facelessIdeas";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -15,6 +16,7 @@ const NAV: [string, string][] = [
   ["/article-to-video", "Article to video"], ["/youtube-shorts-maker", "YouTube Shorts maker"], ["/text-to-video", "Text to video"],
   ["/youtube-series-generator", "Series generator"], ["/youtube-autopilot", "YouTube Autopilot"], ["/ai-product-ads", "AI product ads"], ["/ai-voiceover-video-maker", "AI voiceover"], ["/ai-story-video-generator", "Story videos"],
   ["/guides", "Creator guides"], ["/community", "Community showcase"],
+  ["/faceless-channel-ideas", "Faceless channel ideas"],
 ];
 
 export function bodyFor(route: string): string {
@@ -33,6 +35,12 @@ export function bodyFor(route: string): string {
       g.sections.map((s) => `<h2>${esc(s.heading)}</h2>${s.paras.map((p) => `<p>${esc(p)}</p>`).join("")}${s.list ? `<ul>${s.list.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>` : ""}`).join("") +
       (g.sources ? `<h2>Sources</h2><ul>${g.sources.map((s) => `<li><a href="${esc(s.url)}" rel="noopener">${esc(s.label)}</a></li>`).join("")}</ul>` : "") +
       `<p><a href="${esc(g.related.to)}">${esc(g.related.label)}</a> · <a href="/pricing">Compare plans and prices</a></p></article>`;
+  } else if (route === "/faceless-channel-ideas") {
+    main = `<h1>Faceless YouTube channel ideas</h1><p>${esc(page.description)}</p>` +
+      `<p>Ideas and drafts are free. New accounts get 20 starter credits; creating a video requires a £5 top-up or subscription.</p>` +
+      FACELESS_IDEAS.map((item) => `<article><h2>${esc(item.title)}</h2><p>${esc(item.category)} · Research effort: ${esc(item.effort)}</p><p>${esc(item.description)}</p><h3>First video idea</h3><p>${esc(item.idea)}</p><a href="${esc(facelessIdeaHref(item))}">Make video in this niche</a></article>`).join("") +
+      `<h2>Questions about faceless channels</h2>${DIRECTORY_FAQS.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join("")}` +
+      `<p>No niche guarantees views, approval for monetisation or ad income. <a href="/guides/how-to-start-a-faceless-youtube-channel">Start a faceless channel, step by step</a> · <a href="/pricing">See pricing</a></p>`;
   } else if (route === "/community") {
     main = `<h1>Made with Vydora. Shared with the world.</h1><p>Explore AI videos created by the Vydora community, discover talented YouTubers, and share your own creations.</p>` +
       `<h2>What is the Community Showcase?</h2><p>The showcase is a gallery of YouTube videos that creators made with Vydora and chose to share. Every video plays through YouTube's own player, and each card links to the creator's YouTube channel so you can subscribe and watch more.</p>` +
@@ -45,7 +53,7 @@ export function bodyFor(route: string): string {
     main = `<h1>AI YouTube video generator &amp; faceless video maker</h1><p>Type an idea or paste an article link. Vydora writes the script, creates a picture for every scene, records an AI voiceover and exports a YouTube-ready video. No camera, no editing skills needed.</p>` +
       `<h2>How it works</h2><ol><li>Describe your video or paste a link.</li><li>Vydora writes the script and makes the scenes and narration.</li><li>Preview, tweak and export or publish to YouTube.</li></ol>` +
       `<h2>Features</h2><ul>${FEATURE_PAGES.map((x) => `<li><a href="/${x.slug}">${esc(x.eyebrow)}</a> – ${esc(x.description)}</li>`).join("")}</ul>` +
-      `<h2>Plans</h2><p>Free accounts have no free AI generations. Start with a £5 top-up or subscription. Creator: £19/month with 600 credits. Pro: £49/month with 2,000 credits. <a href="/pricing">Compare plans</a>.</p>` +
+      `<h2>Plans</h2><p>Free accounts start with 20 credits, just short of the smallest video. AI generation requires a £5 top-up or subscription. Creator: £19/month with 600 credits. Pro: £49/month with 2,000 credits. <a href="/pricing">Compare plans</a>.</p>` +
       `<h2>Who uses Vydora</h2><p>Beginners and faceless channels making history, true crime, science, finance, horror stories and explainer videos.</p>`;
   } else {
     main = `<h1>${esc(page.title.split(/ [–|] /)[0])}</h1><p>${esc(page.description)}</p>`;

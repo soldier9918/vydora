@@ -57,6 +57,7 @@ export default function SiteFooter() {
         <div>
           <h3 className="text-xs uppercase tracking-widest text-muted-foreground">Creator hub</h3>
           <ul className="mt-4 space-y-2 text-sm">
+            <li><Link className="transition-colors hover:text-primary" to="/faceless-channel-ideas">Faceless channel ideas</Link></li>
             {GUIDES.map((g) => (
               <li key={g.slug}><Link className="transition-colors hover:text-primary" to={`/guides/${g.slug}`}>{GUIDE_LABELS[g.slug] ?? g.h1}</Link></li>
             ))}

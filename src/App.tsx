@@ -26,6 +26,7 @@ const Admin = lazy(() => import("./pages/Admin"));
 import NotFound from "./pages/NotFound";
 import FeatureLanding from "./pages/FeatureLanding";
 import Guides from "./pages/Guides";
+import FacelessChannelIdeas from "./pages/FacelessChannelIdeas";
 import Community from "./pages/Community";
 const CommunityCreator = lazy(() => import("./pages/CommunityCreator"));
 const CommunityMe = lazy(() => import("./pages/CommunityMe"));
@@ -60,6 +61,7 @@ const App = () => (
             <Route path="/" element={<Landing />} />
             {FEATURE_PAGES.map((p) => <Route key={p.slug} path={`/${p.slug}`} element={<FeatureLanding page={p} />} />)}
             <Route path="/guides" element={<Guides />} />
+            <Route path="/faceless-channel-ideas" element={<FacelessChannelIdeas />} />
             <Route path="/community" element={<Community />} />
             <Route path="/community/creator/:slug" element={<CommunityCreator />} />
             <Route path="/community/me" element={<ProtectedRoute><CommunityMe /></ProtectedRoute>} />
