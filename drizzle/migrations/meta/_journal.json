@@ -498,6 +498,13 @@
       "when": 1795761595020,
       "tag": "0070_mirror_free_ai_rules_in_admin_testing",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1795900733941,
+      "tag": "0071_starter_balance_short_of_first_video",
+      "breakpoints": true
     }
   ]
 }

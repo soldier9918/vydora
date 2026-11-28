@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 
-export const STARTER_CREDITS = 0;
+export const STARTER_CREDITS = 20;
 export const REFERRAL_BONUS = 0;
 const PAID_REASONS = ["purchase", "topup", "subscription"];
 
