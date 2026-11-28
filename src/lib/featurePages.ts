@@ -34,7 +34,7 @@ export const FEATURE_PAGES: FeaturePage[] = [
     faqs: [
       ["Do I need editing skills?", "No. Everything happens in your browser, and you edit scenes by typing."],
       ["Can I make long and short videos?", "Yes. Make standard landscape videos, then remix any of them into a vertical Short at no extra cost."],
-      ["Is there a free plan?", "Accounts are free, but there are no free AI generations. Start with a £5 top-up or a paid subscription."],
+      ["Is there a free plan?", "Accounts are free and start with 20 credits, just short of the smallest video. Start with a £5 top-up or a paid subscription."],
     ],
     cta: { label: "Start your channel", to: "/auth?mode=signup" },
   },

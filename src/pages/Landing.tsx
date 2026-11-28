@@ -181,7 +181,7 @@ export default function Landing() {
           </div>
           <div className="grid gap-5 md:grid-cols-3">
             {[
-              { t: "Free account", p: "£0", d: "No free AI generations. Top up from £5 to create videos up to 2 Minutes, or subscribe for more." },
+              { t: "Free account", p: "£0", d: "20 credits on sign-up, just short of the smallest video. Top up from £5 to create videos up to 2 Minutes, or subscribe for more." },
               { t: "Creator", p: "£19/month", d: "600 credits a month, videos up to 20 Minutes and more narrators for growing channels." },
               { t: "Pro", p: "£49/month", d: "2,000 credits a month, videos up to 60 Minutes and 1080p exports for long-form channels." },
             ].map((pl) => (
