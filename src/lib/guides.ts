@@ -229,4 +229,59 @@ export const GUIDES: Guide[] = [
       { label: "YouTube Help: Determining if your content is made for kids", url: "https://support.google.com/youtube/answer/9528076" },
     ],
   },
+  {
+    slug: "how-to-start-a-faceless-youtube-channel", readMins: 7,
+    title: "How to Start a Faceless YouTube Channel (Step by Step, 2026) – Vydora",
+    description: "A step-by-step plan for starting a faceless YouTube channel: pick a niche, write scripts, add an AI voiceover and visuals, and publish consistently.",
+    h1: "How to start a faceless YouTube channel, step by step",
+    intro: "A faceless channel is one where you never appear on camera. Narration, visuals and captions carry the video instead. Here is a simple plan to go from no channel to your first few videos.",
+    sections: [
+      { heading: "Step 1: Pick a niche you can make 50 videos about", paras: [
+        "Choose a topic people search for that works well with narration, such as history, science, mysteries or explainers. If you can't list 20 video ideas quickly, try another niche.",
+      ]},
+      { heading: "Step 2: Set up your channel", paras: [
+        "Create a YouTube channel with a clear name, a simple logo and a banner that says what viewers will get. Write a short channel description that uses the words your viewers would search for.",
+      ]},
+      { heading: "Step 3: Write a script with a strong hook", paras: [
+        "Open with a surprising fact or a question, skip long greetings, and keep one main idea per video. In Vydora you type your idea or pick a template and the script is written for you, then you edit any scene.",
+      ]},
+      { heading: "Step 4: Add a voiceover and visuals", paras: [
+        "Pick a narrator voice and a tone that suits your niche. Each scene gets its own image, stock clip or animation, plus captions and background music.",
+      ]},
+      { heading: "Step 5: Publish on a schedule", paras: [
+        "Consistency beats volume. Start with one or two videos a week, write a clear title, description and tags, and use a bold thumbnail image. Turn your best moments into Shorts to reach new viewers.",
+      ], list: [
+        "Check which videos people watch longest in YouTube Analytics.",
+        "Make more videos like your best performers.",
+        "Keep every video original so it stays eligible for monetisation.",
+      ]},
+    ],
+    related: { label: "Start a faceless channel", to: "/faceless-youtube-channel" },
+  },
+  {
+    slug: "ai-video-generator-for-youtube", readMins: 5,
+    title: "How to Make YouTube Videos with an AI Video Generator – Vydora",
+    description: "What an AI video generator for YouTube does, what to look for, and how to go from an idea to a finished narrated YouTube video in minutes.",
+    h1: "How to make YouTube videos with an AI video generator",
+    intro: "An AI video generator turns an idea or a piece of text into a finished video: script, voiceover, visuals, captions and music. Here is what to look for and how to get good results.",
+    sections: [
+      { heading: "What to look for", paras: ["Not every AI video tool is built for YouTube. The useful ones give you:"], list: [
+        "A full script you can edit scene by scene.",
+        "Natural narrator voices with tone and speed controls.",
+        "Visuals for every scene, plus stock footage options.",
+        "Both 16:9 videos and 9:16 Shorts.",
+        "Downloads in 1080p without a watermark.",
+      ]},
+      { heading: "From idea to video", paras: [
+        "Start with a specific idea, such as \"why octopuses are so smart\", rather than a broad topic. Choose a tone, a visual style and a length, then generate. Review every scene, rewrite anything that doesn't sound like you, and swap visuals you don't like.",
+      ]},
+      { heading: "Getting results that viewers watch", paras: [
+        "Hook viewers in the first few Seconds, keep scenes short and check your facts. Switch on real facts mode when your video covers real events so the script is backed by sources you can check.",
+      ]},
+      { heading: "What it costs", paras: [
+        "With Vydora you can top up from £5 with no subscription, or choose a monthly plan. Downloads are always free.",
+      ]},
+    ],
+    related: { label: "Try text to video", to: "/text-to-video" },
+  },
 ];

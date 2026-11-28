@@ -2,10 +2,10 @@ import { GUIDES, type Guide } from "./guides";
 
 /** Guides that help with each feature page (feature slug -> guide slugs). */
 export const FEATURE_GUIDES: Record<string, string[]> = {
-  "faceless-youtube-channel": ["best-faceless-youtube-niches", "youtube-monetization-faceless-ai-channels", "use-ai-video-tools-responsibly-on-youtube"],
+  "faceless-youtube-channel": ["how-to-start-a-faceless-youtube-channel", "best-faceless-youtube-niches", "youtube-monetization-faceless-ai-channels", "use-ai-video-tools-responsibly-on-youtube"],
   "article-to-video": ["turn-blog-posts-into-youtube-videos"],
   "youtube-shorts-maker": ["youtube-shorts-hooks"],
-  "text-to-video": ["make-ai-voiceover-videos-from-a-script", "turn-blog-posts-into-youtube-videos"],
+  "text-to-video": ["ai-video-generator-for-youtube", "make-ai-voiceover-videos-from-a-script", "turn-blog-posts-into-youtube-videos"],
   "youtube-series-generator": ["how-to-plan-a-youtube-series"],
   "history-documentary-video-maker": ["best-faceless-youtube-niches", "how-to-plan-a-youtube-series"],
   "youtube-autopilot": ["automate-youtube-channel-with-ai"],
