@@ -172,7 +172,7 @@ export default function Create({ fromUrl = false, adMode = false, onPlan, planEx
 
   const formEl = (
         <>
-        {!onPlan && !user && !authLoading && <p className="mt-6 text-sm text-muted-foreground">Create a free account to continue. AI generation requires a £5 top-up (125 credits) or a paid subscription.</p>}
+        {!onPlan && !user && !authLoading && <p className="mt-6 text-sm text-muted-foreground">Create a free account to continue — you get 20 credits, just short of the smallest video. AI generation requires a £5 top-up (125 credits) or a paid subscription.</p>}
         {!onPlan && account && !account.isAdmin && (!generationAllowed || account.balance === 0) && (
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/50 bg-primary/10 p-4 text-sm">
             <p><span className="font-semibold">Credits needed to generate.</span> You have {account.balance} credits. Top up from £5 (125 credits) or choose a plan before you set up your video.</p>

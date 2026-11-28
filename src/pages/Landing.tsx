@@ -59,7 +59,7 @@ const faqs = [
   { q: "Do I need video editing experience or software?", a: "No. Everything runs in your web browser. There is nothing to install, and the editor is built for beginners as well as experienced creators." },
   { q: "Can I monetise videos made with Vydora?", a: "You own the videos you create. YouTube decides monetisation based on its own policies, which favour original, valuable content and ask creators to disclose realistic AI content, so add your own ideas, research and voice to every video." },
   { q: "Can Vydora use real facts and sources?", a: "Turn on Use real facts and Vydora researches the topic on the web before writing, then lists the sources so you can check them." },
-  { q: "How much does it cost?", a: "Accounts are free, but AI generation requires a top-up from £5 or a paid subscription. Creator is £19 a month with 600 credits and Pro is £49 a month with 2,000 credits." },
+  { q: "How much does it cost?", a: "Accounts are free and start with 20 credits, just short of the smallest video, so AI generation requires a top-up from £5 or a paid subscription. Creator is £19 a month with 600 credits and Pro is £49 a month with 2,000 credits." },
 ];
 
 export default function Landing() {
@@ -99,7 +99,7 @@ export default function Landing() {
               <Button size="lg" variant="outline" className="h-12 px-6 text-base" onClick={() => setSample(HERO_SAMPLE)}><Play aria-hidden="true" />Watch 20 Seconds sample</Button>
               <Button size="lg" variant="outline" className="h-12 px-8 text-base" asChild><a href="#how">How it works</a></Button>
             </div>
-            <p className="mt-4 text-sm text-muted-foreground">Free account · Make videos from £5 (125 credits) or with a monthly plan · No watermark</p>
+            <p className="mt-4 text-sm text-muted-foreground">Free account with 20 credits · Make videos from £5 (125 credits) or with a monthly plan · No watermark</p>
           </div>
         </section>
 

@@ -135,7 +135,7 @@ export default function SubscriptionPlans() {
           </div>
         ))}
       </div>
-      <p className="mt-5 text-sm text-muted-foreground">Creating an account is free. AI generation requires credits. Purchase 125 credits for £5 or choose a monthly Creator or Pro subscription.</p>
+      <p className="mt-5 text-sm text-muted-foreground">Creating an account is free and comes with 20 credits, just short of the smallest video. Purchase 125 credits for £5 or choose a monthly Creator or Pro subscription.</p>
     </section>
   );
 }

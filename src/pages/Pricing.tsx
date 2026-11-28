@@ -23,7 +23,7 @@ const MENU = [
 ];
 
 const PLANS = [
-  { name: "Free", price: "£0/month", credits: "0 included credits", desc: "Free account registration. Explore the platform and purchase credits whenever needed. Top-ups from £5; no monthly subscription required." },
+  { name: "Free", price: "£0/month", credits: "20 credits on sign-up", desc: "Free account registration with 20 starting credits, just short of the smallest video. Explore the platform and purchase credits whenever needed. Top-ups from £5; no monthly subscription required." },
   { name: "Creator", price: "£19/mo", credits: "600 credits / month", desc: "About 15–18 standard videos, or 3 fully animated.", to: "/billing#subscriptions" },
   { name: "Pro", price: "£49/mo", credits: "2,000 credits / month", desc: "About 60 standard videos, or 10–12 fully animated.", to: "/billing#subscriptions" },
 ];
@@ -133,7 +133,7 @@ export default function Pricing() {
               );
             })}
           </div>
-          <p className="mt-6 border-y border-border py-5 font-semibold">Creating an account is free. AI generation requires credits. Purchase 125 credits for £5 or choose a monthly Creator or Pro subscription.</p>
+          <p className="mt-6 border-y border-border py-5 font-semibold">Creating an account is free and comes with 20 credits, just short of the smallest video. Purchase 125 credits for £5 or choose a monthly Creator or Pro subscription.</p>
         </section>
 
         <section className="mt-12 grid gap-4 md:grid-cols-2">

@@ -96,7 +96,7 @@ export default function Auth() {
           <p className="text-sm text-muted-foreground">Sign in to your Vydora account</p>
         </div>
         {!sentTo && mode === "signup" && (
-          <p className="mb-4 rounded-lg border border-primary/40 bg-primary/10 p-3 text-center text-sm">Creating an account is free. Making AI videos needs credits: start with a £5 top-up (125 credits, no subscription) or choose a monthly plan.</p>
+          <p className="mb-4 rounded-lg border border-primary/40 bg-primary/10 p-3 text-center text-sm">Creating an account is free and you get 20 credits, just short of your first video. To make AI videos, start with a £5 top-up (125 credits, no subscription) or choose a monthly plan.</p>
         )}
         {sentTo ? (
         <div className="rounded-xl border border-border bg-card p-6 text-center">
