@@ -2,7 +2,7 @@ import { SCENE_COUNTS } from "@/lib/sceneCount";
 import { AUTOPILOT_MAX_SECONDS } from "@/lib/autopilot";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Sparkles, Link2, Play, X } from "lucide-react";
+import { Sparkles, Link2, Play, X, Fish, Landmark, Orbit, Cpu, Lightbulb } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { TEMPLATES } from "@/lib/templates";
 import { VoiceSelect } from "@/components/VoiceSelect";
@@ -44,6 +44,13 @@ export const AD_FRAMEWORKS = [
   { id: "before-after", label: "Before & after" },
 ];
 const AD_IMG_TYPES = ["image/png", "image/jpeg", "image/webp"];
+const IDEA_STARTERS = [
+  { id: "wildlife", label: "Nature & Wildlife", icon: Fish, tone: "engaging", prompt: "Explore the extraordinary creatures living in the Mariana Trench. Open with a surprising hook, explain how animals survive crushing pressure and darkness, and end with a memorable discovery. Keep the science accessible and avoid inventing facts." },
+  { id: "history", label: "Unsolved History", icon: Landmark, tone: "dramatic", prompt: "Tell the mystery of Rome's Ninth Legion. Start with its disappearance from the historical record, explain the leading theories, and clearly distinguish established evidence from speculation. End with the question historians still debate." },
+  { id: "space", label: "Space & Science", icon: Orbit, tone: "engaging", prompt: "Explain what would happen if you approached a black hole. Start with a gripping question, explore gravity, time dilation and the event horizon using simple comparisons, and distinguish scientific predictions from what we have directly observed." },
+  { id: "technology", label: "Tech & Future", icon: Cpu, tone: "educational", prompt: "Explain how quantum computers could change online security. Use a simple analogy for quantum computing, explain which forms of encryption are at risk and why today's machines are not yet capable of breaking them, and end with how researchers are preparing." },
+  { id: "facts", label: "Bizarre Facts", icon: Lightbulb, tone: "engaging", prompt: "Explore why wombats produce cube-shaped poop. Open with the surprising fact, explain how their intestines shape it and what scientists have discovered, and finish with an unexpected insight about nature. Keep the explanation playful and scientifically accurate." },
+] as const;
 
 export default function Create({ fromUrl = false, adMode = false, onPlan, planExtra }: { fromUrl?: boolean; adMode?: boolean; onPlan?: (topic: string, settings: PlanSettings) => Promise<boolean>; planExtra?: ReactNode }) {
   const navigate = useNavigate();
@@ -253,6 +260,28 @@ export default function Create({ fromUrl = false, adMode = false, onPlan, planEx
                   ))}
                 </div>
                 {template && <p className="mt-2 text-xs text-muted-foreground">Replace the [brackets] with your own subject. Tone and visual style were set for you.</p>}
+              </div>
+              <div className="my-2">
+                <Label>Idea starters</Label>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {IDEA_STARTERS.map((starter) => (
+                    <Button key={starter.id} type="button" variant="outline" size="sm"
+                      disabled={busy || suggesting}
+                      aria-pressed={topic === starter.prompt}
+                      className={`h-auto min-h-9 max-w-full whitespace-normal text-left ${topic === starter.prompt ? "border-primary bg-primary/10 text-primary" : ""}`}
+                      onClick={() => {
+                        setTopic(starter.prompt);
+                        setTone(starter.tone);
+                        setTemplate(null);
+                        if (!user && window.location.pathname === "/create") {
+                          saveCreateDraft({ topic: starter.prompt, settings: { style, voice, tone: starter.tone, scenes, caption, ratio, quality, mood, length, accent, speed, useFacts } });
+                        }
+                      }}>
+                      <starter.icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      {starter.label}
+                    </Button>
+                  ))}
+                </div>
               </div>
               <div className="flex items-center justify-between">
                 <Label htmlFor="topic">Video idea</Label>
