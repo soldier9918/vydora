@@ -505,6 +505,13 @@
       "when": 1795900733941,
       "tag": "0071_starter_balance_short_of_first_video",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1796056733843,
+      "tag": "0072_security_hardening_admin_mfa_clip_jobs",
+      "breakpoints": true
     }
   ]
 }

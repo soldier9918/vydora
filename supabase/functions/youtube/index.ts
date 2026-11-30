@@ -9,6 +9,8 @@ const REDIRECT_URI = `${Deno.env.get("SUPABASE_URL")}/functions/v1/youtube`;
 const SCOPES = "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly";
 const ALLOWED_ORIGINS = ["https://vydora.ai", "https://www.vydora.ai", "https://story-scene-voice-maker.lovable.app"];
 
+// Only this project's own preview hosts may receive the OAuth return.
+const PREVIEW_HOST = /^(id-preview--|preview--)?4666d663-b9f2-4d3b-aa7e-f872d9cd86ad\.(lovable\.app|lovableproject\.com)$/;
 const b64url = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 async function hmac(data: string) {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(STATE_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
@@ -17,7 +19,7 @@ async function hmac(data: string) {
 function safeReturn(url: string) {
   try {
     const u = new URL(url);
-    const ok = ALLOWED_ORIGINS.includes(u.origin) || u.hostname.endsWith(".lovable.app") || u.hostname.endsWith(".lovableproject.com") || u.hostname === "localhost";
+    const ok = ALLOWED_ORIGINS.includes(u.origin) || (u.protocol === "https:" && PREVIEW_HOST.test(u.hostname));
     return ok ? u.toString() : "https://vydora.ai/dashboard";
   } catch { return "https://vydora.ai/dashboard"; }
 }
