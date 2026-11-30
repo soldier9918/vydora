@@ -7,7 +7,7 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { CREDIT_COSTS, costBreakdown, estimateCredits } from "@/lib/credits";
 import { MIN_SCENES, MAX_SCENES } from "@/lib/sceneCount";
-import { CurrencyPreviewProvider, CurrencySelector, ConvertedPrice } from "@/components/CurrencyPreview";
+import { CurrencySelector, ConvertedPrice } from "@/components/CurrencyPreview";
 import { STARTER_TOPUP_GBP, STARTER_TOPUP_CREDITS, STARTER_VIDEO_RANGE } from "@/lib/topUpPreview";
 import { Check, ArrowRight } from "lucide-react";
 
@@ -39,7 +39,7 @@ export default function Pricing() {
   const total = estimateCredits(input);
 
   return (
-    <CurrencyPreviewProvider><div className="min-h-screen">
+    <><div className="min-h-screen">
       <SiteHeader />
       <main className="container max-w-5xl py-12">
         <h1 className="text-4xl font-extrabold md:text-5xl">What things cost</h1>
@@ -154,6 +154,6 @@ export default function Pricing() {
         <div className="mt-12 text-center"><Button size="lg" asChild><Link to="/create">Make a video</Link></Button></div>
       </main>
       <SiteFooter />
-    </div></CurrencyPreviewProvider>
+    </div></>
   );
 }

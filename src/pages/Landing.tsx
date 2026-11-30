@@ -13,6 +13,7 @@ import CreationTimelapse from "@/components/CreationTimelapse";
 import { FEATURE_PAGES } from "@/lib/featurePages";
 import TypedHeadline from "@/components/TypedHeadline";
 import { Play, Link2, Layers, Search, Film, Smartphone, Music, ArrowRight } from "lucide-react";
+import { ConvertedPrice } from "@/components/CurrencyPreview";
 import SampleVideos, { HERO_SAMPLE, SampleVideoPlayer, type VideoSample } from "@/components/SampleVideos";
 
 import reelTitanic from "@/assets/reel-titanic.jpg";
@@ -181,17 +182,19 @@ export default function Landing() {
           </div>
           <div className="grid gap-5 md:grid-cols-3">
             {[
-              { t: "Free account", p: "£0", d: "20 credits on sign-up, just short of the smallest video. Top up from £5 to create videos up to 2 Minutes, or subscribe for more." },
-              { t: "Creator", p: "£19/month", d: "600 credits a month, videos up to 20 Minutes and more narrators for growing channels." },
-              { t: "Pro", p: "£49/month", d: "2,000 credits a month, videos up to 60 Minutes and 1080p exports for long-form channels." },
+              { t: "Free account", p: "£0", gbp: 0, d: "20 credits on sign-up, just short of the smallest video. Top up from £5 to create videos up to 2 Minutes, or subscribe for more." },
+              { t: "Creator", p: "£19/month", gbp: 19, d: "600 credits a month, videos up to 20 Minutes and more narrators for growing channels." },
+              { t: "Pro", p: "£49/month", gbp: 49, d: "2,000 credits a month, videos up to 60 Minutes and 1080p exports for long-form channels." },
             ].map((pl) => (
               <div key={pl.t} className="rounded-xl border border-border bg-card p-6">
                 <h3 className="text-xl font-semibold">{pl.t}</h3>
                 <p className="mt-1 text-2xl font-extrabold text-primary">{pl.p}</p>
+                {pl.gbp > 0 && <ConvertedPrice gbp={pl.gbp} monthly />}
                 <p className="mt-2 text-sm text-muted-foreground">{pl.d}</p>
               </div>
             ))}
           </div>
+          <div className="mt-4 flex justify-center"><ConvertedPrice gbp={5} /></div>
           <p className="mt-6 text-center text-sm text-muted-foreground">Credits are used for each AI step (script, images, voiceover), so how many videos you can make depends on their length. Top-ups add credits but don't unlock plan features.</p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Button size="lg" asChild><Link to={cta}>{user ? "Create a video" : "Create an account"}</Link></Button>

@@ -35,6 +35,16 @@ export function CurrencySelector() {
   </div>;
 }
 
+/** Small currency picker for the site header; the choice is shared with every price on the site. */
+export function CurrencyPicker({ className = "" }: { className?: string }) {
+  const context = useContext(CurrencyContext);
+  if (!context) return null;
+  return <Select value={context.currency} onValueChange={(value) => { if (isCurrency(value)) context.setCurrency(value); }}>
+    <SelectTrigger aria-label="Show prices in" title="Show approximate prices in your currency. Payments are charged in GBP." className={`h-9 w-[5.5rem] text-sm ${className}`}><SelectValue /></SelectTrigger>
+    <SelectContent>{CURRENCIES.map((currency) => <SelectItem key={currency} value={currency}>{currency}</SelectItem>)}</SelectContent>
+  </Select>;
+}
+
 export function ConvertedPrice({ gbp, monthly = false }: { gbp: number; monthly?: boolean }) {
   const context = useContext(CurrencyContext);
   if (!context || context.currency === "GBP") return null;

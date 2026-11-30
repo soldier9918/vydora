@@ -41,6 +41,7 @@ import { queryClient } from "@/lib/queryClient";
 import CookieBanner from "@/components/consent/CookieBanner";
 import GoogleAdsTracker from "@/components/consent/GoogleAdsTracker";
 import CreditNoticeHost from "@/components/CreditNoticeHost";
+import { CurrencyPreviewProvider } from "@/components/CurrencyPreview";
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -48,7 +49,7 @@ const App = () => (
       <AuthProvider>
         <Sonner />
         <ConfirmDialogHost />
-        <BrowserRouter>
+        <CurrencyPreviewProvider><BrowserRouter>
           <CreditNoticeHost />
           <ReferralCatcher />
           <PostLoginRedirect />
@@ -88,7 +89,7 @@ const App = () => (
             <Route path="*" element={<NotFound />} />
           </Routes>
           </Suspense>
-        </BrowserRouter>
+        </BrowserRouter></CurrencyPreviewProvider>
       </AuthProvider>
     </TooltipProvider>
   </QueryClientProvider>

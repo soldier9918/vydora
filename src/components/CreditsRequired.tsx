@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { ConvertedPrice } from "@/components/CurrencyPreview";
 
 export const CREDITS_REQUIRED_MESSAGE = "Your account doesn't have enough credits to complete this action. Purchase credits starting from £5 or choose a subscription plan to start creating AI videos.";
 
@@ -12,5 +13,6 @@ export default function CreditsRequired({ balance, required }: { balance: number
       <Button asChild size="sm"><Link to="/billing?topup=5#top-ups">Buy Credits — From £5</Link></Button>
       <Button asChild size="sm" variant="outline"><Link to="/billing#subscriptions">View Subscription Plans</Link></Button>
     </div>
+    <ConvertedPrice gbp={5} />
   </section>;
 }

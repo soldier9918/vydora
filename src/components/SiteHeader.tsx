@@ -7,6 +7,7 @@ import { useAccount } from "@/lib/account";
 import { scrollToSection } from "@/components/ScrollToTop";
 import ProfileMenu, { planLabel } from "@/components/ProfileMenu";
 import AdminTesting from "@/components/AdminTesting";
+import { CurrencyPicker } from "@/components/CurrencyPreview";
 import AnnouncementBanner from "@/components/announcements/AnnouncementBanner";
 
 export function Logo({ name = "Vydora" }: { name?: string }) {
@@ -80,11 +81,14 @@ export default function SiteHeader() {
               <Button variant="ghost" asChild className={`${navBtn} ${on("/community")}`}><Link to="/community" aria-current={on("/community") ? "page" : undefined}>Community</Link></Button>
               <Button variant="ghost" asChild className={`${navBtn} ${on("/pricing")}`}><Link to="/pricing" aria-current={on("/pricing") ? "page" : undefined}>Pricing</Link></Button>
               <Button variant="ghost" asChild className={`${navBtn} ${on("/billing")}`}><Link to="/billing" aria-current={on("/billing") ? "page" : undefined}>Billing</Link></Button>
+              <CurrencyPicker />
               <Button variant="ghost" asChild className={`${navBtn} ${on("/auth")}`}><Link to="/auth" aria-current={on("/auth") ? "page" : undefined}>Sign in</Link></Button>
               <Button asChild className={navBtn}><Link to="/auth?mode=signup">Create Free Account</Link></Button>
             </>
           )}
         </nav>
+        <div className="ml-auto flex items-center gap-1 min-[1150px]:hidden">
+        <CurrencyPicker />
         <Button
           variant="ghost"
           size="icon"
@@ -95,6 +99,7 @@ export default function SiteHeader() {
         >
           <Menu className="h-6 w-6" />
         </Button>
+        </div>
       </div>
       {open && (
         <>
