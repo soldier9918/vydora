@@ -1,13 +1,7 @@
-import { useEffect, useRef } from "react";
 import { ArrowDown, Captions, Clapperboard, ImageIcon, Mic, Music, Sparkles, Wand2 } from "lucide-react";
-import fishVideo from "@/assets/samples/antarctic-fish-20s.mp4.asset.json";
-import fishPoster from "@/assets/samples/antarctic-fish.jpg.asset.json";
-import salmonVideo from "@/assets/samples/dead-salmon-20s.mp4.asset.json";
-import salmonPoster from "@/assets/samples/dead-salmon.jpg.asset.json";
-import octopusVideo from "@/assets/samples/octopus-20s.mp4.asset.json";
-import octopusPoster from "@/assets/samples/octopus.jpg.asset.json";
-import cicadaVideo from "@/assets/samples/cicada-fungus-20s.mp4.asset.json";
-import cicadaPoster from "@/assets/samples/cicada-fungus.jpg.asset.json";
+import reef from "@/assets/create/create-reef.jpg.asset.json";
+import rocket from "@/assets/create/create-rocket.jpg.asset.json";
+import island from "@/assets/create/create-island.jpg.asset.json";
 import titanic from "@/assets/reel-titanic.jpg";
 import mars from "@/assets/reel-mars.jpg";
 import area51 from "@/assets/reel-area51.jpg";
@@ -40,14 +34,22 @@ const PIECES = [
   { icon: Captions, label: "Captions", color: "text-primary" },
 ];
 
-function LoopVideo({ src, poster, label, className = "" }: { src: string; poster: string; label: string; className?: string }) {
-  const ref = useRef<HTMLVideoElement>(null);
-  useEffect(() => {
-    const v = ref.current;
-    if (!v || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    try { void v.play()?.catch?.(() => undefined); } catch { /* autoplay not available */ }
-  }, []);
-  return <video ref={ref} src={src} poster={poster} muted loop playsInline preload="metadata" aria-label={label} className={`h-full w-full object-cover ${className}`} />;
+const TAG_COLORS = ["bg-primary", "bg-tools-orange", "bg-tools-pink", "bg-tools-lilac", "bg-tools-sky"];
+
+function Scene({ img, lines, tag, tagColor, delay = 0, big = false }: { img: string; lines: string[]; tag: string; tagColor: string; delay?: number; big?: boolean }) {
+  return (
+    <div className="relative h-full w-full overflow-hidden">
+      <img src={img} alt="" className="create-drift absolute inset-0 h-full w-full object-cover" style={{ animationDelay: `${-delay}s` }} />
+      <span className="absolute inset-0 bg-gradient-to-t from-background/90 via-transparent to-transparent" />
+      <span className={`absolute left-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-extrabold text-background ${tagColor}`}>{tag}</span>
+      <div className={`absolute inset-x-3 ${big ? "bottom-6" : "bottom-4"}`}>
+        {lines.map((l, i) => (
+          <p key={l} className={`create-caption absolute bottom-0 left-0 right-0 font-display font-extrabold leading-tight text-foreground ${big ? "text-2xl sm:text-3xl" : "text-sm"} ${i ? "opacity-0" : ""}`} style={{ animationDelay: `${i * 4 + delay}s` }}>{l}</p>
+        ))}
+      </div>
+      <span className="absolute inset-x-0 bottom-0 h-1 bg-foreground/10"><span className="create-progress create-rainbow block h-full" style={{ animationDelay: `${-delay}s` }} /></span>
+    </div>
+  );
 }
 
 export default function CreateHero({ onPick, current }: { onPick: (topic: string) => void; current: string }) {
@@ -55,6 +57,9 @@ export default function CreateHero({ onPick, current }: { onPick: (topic: string
   return (
     <>
       <section className="relative overflow-hidden rounded-[2rem] border border-border bg-card">
+        <div aria-hidden className="create-rainbow absolute inset-x-0 top-0 h-1.5" />
+        <div aria-hidden className="pointer-events-none absolute bottom-0 left-1/3 h-80 w-80 rounded-full bg-tools-sky/20 blur-3xl animate-pulse-glow" />
+        <div aria-hidden className="pointer-events-none absolute -bottom-20 right-10 h-72 w-72 rounded-full bg-tools-orange/20 blur-3xl animate-pulse-glow" />
         <div aria-hidden className="tools-hero-grid absolute inset-0" />
         <div aria-hidden className="pointer-events-none absolute -left-32 top-10 h-96 w-96 rounded-full bg-primary/25 blur-3xl animate-pulse-glow" />
         <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-tools-lilac/20 blur-3xl animate-pulse-glow" />
@@ -75,26 +80,25 @@ export default function CreateHero({ onPick, current }: { onPick: (topic: string
                 </span>
               ))}
             </div>
-            <a href="#create-form" className="mt-7 inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-extrabold text-primary-foreground shadow-[0_15px_40px_-15px_hsl(var(--primary))] transition-transform hover:-translate-y-0.5">
+            <a href="#create-form" className="mt-7 inline-flex items-center gap-2 rounded-full create-rainbow px-6 py-3 text-sm font-extrabold text-primary-foreground shadow-[0_15px_40px_-15px_hsl(var(--primary))] transition-transform hover:-translate-y-0.5">
               Start creating <ArrowDown className="h-4 w-4" />
             </a>
           </div>
 
-          <div className="grid h-64 grid-cols-3 grid-rows-2 gap-3 sm:h-80 lg:h-[27rem]">
-            <div className="relative col-span-2 row-span-2 overflow-hidden rounded-3xl border border-border shadow-2xl">
-              <LoopVideo src={octopusVideo.url} poster={octopusPoster.url} label="Example video about the octopus" />
-              <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-background/85 px-2.5 py-1 text-[11px] font-extrabold backdrop-blur">
-                <span className="h-2 w-2 rounded-full bg-primary animate-pulse" /> Made with Vydora
-              </span>
+          <div className="create-rainbow rounded-[1.8rem] p-[3px] shadow-[0_30px_80px_-30px_hsl(var(--tools-pink))]">
+            <div className="grid h-64 grid-cols-3 grid-rows-2 gap-2 rounded-[1.65rem] bg-card p-2 sm:h-80 lg:h-[27rem]">
+              <div className="relative col-span-2 row-span-2 overflow-hidden rounded-3xl">
+                <Scene big img={reef.url} tag="● Scene 1" tagColor="bg-tools-pink" lines={["Deep under the sea…", "a city of light is waking up."]} />
+              </div>
+              <div className="overflow-hidden rounded-2xl"><Scene img={rocket.url} tag="Scene 2" tagColor="bg-tools-orange" delay={2} lines={["Next stop: a new planet", "Two moons. One rocket."]} /></div>
+              <div className="overflow-hidden rounded-2xl"><Scene img={island.url} tag="Scene 3" tagColor="bg-tools-lilac" delay={5} lines={["Floating islands", "Where the castle waits"]} /></div>
             </div>
-            <div className="overflow-hidden rounded-2xl border border-border"><LoopVideo src={fishVideo.url} poster={fishPoster.url} label="Example video about Antarctic fish" /></div>
-            <div className="overflow-hidden rounded-2xl border border-border"><LoopVideo src={cicadaVideo.url} poster={cicadaPoster.url} label="Example video about the cicada fungus" /></div>
           </div>
         </div>
         <div className="relative hidden border-t border-border sm:block">
           <div className="grid grid-cols-3 divide-x divide-border text-center">
             {[["1", "idea is all it takes"], ["5", "things made for you"], ["0", "editing skills needed"]].map(([n, t]) => (
-              <div key={t} className="p-4"><span className="font-display text-2xl font-extrabold text-primary">{n}</span> <span className="text-sm text-muted-foreground">{t}</span></div>
+              <div key={t} className="p-4"><span className={`font-display text-2xl font-extrabold ${["text-tools-orange","text-tools-pink","text-tools-sky"][Number(n) % 3]}`}>{n}</span> <span className="text-sm text-muted-foreground">{t}</span></div>
             ))}
           </div>
         </div>
@@ -114,7 +118,7 @@ export default function CreateHero({ onPick, current }: { onPick: (topic: string
                   className={`group relative h-28 w-48 shrink-0 overflow-hidden rounded-2xl border-2 text-left transition-transform hover:-translate-y-1 ${on ? "border-primary" : "border-transparent"}`}>
                   <img src={s.img} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-110" />
                   <span className="absolute inset-0 bg-gradient-to-t from-background/95 via-background/30 to-transparent" />
-                  <span className="absolute bottom-2 left-3 right-3 font-display text-sm font-extrabold text-foreground">{s.label}</span>
+                  <span className={`absolute bottom-2 left-3 rounded-full px-2.5 py-0.5 font-display text-xs font-extrabold text-background ${TAG_COLORS[i % TAG_COLORS.length]}`}>{s.label}</span>
                 </button>
               );
             })}
