@@ -1,105 +1,52 @@
-import { useEffect, useRef } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowDown, FileText, Link2, Mic, Play, Sparkles, Wand2 } from "lucide-react";
-import octopusVideo from "@/assets/samples/octopus-20s.mp4.asset.json";
-import octopusPoster from "@/assets/samples/octopus.jpg.asset.json";
-import titanic from "@/assets/reel-titanic.jpg";
-import mars from "@/assets/reel-mars.jpg";
-import egypt from "@/assets/reel-egypt.jpg";
+import { ArrowDown, ArrowRight, BookOpen, Check, FileText, Link2, Mic, Play } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import ocean from "@/assets/ambient-page/ocean.jpg.asset.json";
+import space from "@/assets/create/create-rocket.jpg.asset.json";
+import castle from "@/assets/character-studio/castle.jpg.asset.json";
 
-const SAMPLES = [
-  { label: "Octopus", url: "https://en.wikipedia.org/wiki/Octopus", img: octopusPoster.url },
-  { label: "Titanic", url: "https://en.wikipedia.org/wiki/Titanic", img: titanic },
-  { label: "Mars", url: "https://en.wikipedia.org/wiki/Mars", img: mars },
-  { label: "Great Pyramid", url: "https://en.wikipedia.org/wiki/Great_Pyramid_of_Giza", img: egypt },
+const STORIES = [
+  { label: "Space", title: "The next chapter is out there.", subtitle: "A world of discoveries. A story worth telling.", url: "https://en.wikipedia.org/wiki/Space_exploration", image: space.url, colour: "bg-tools-sky" },
+  { label: "History", title: "Every castle has a story.", subtitle: "Medieval wonders. A fresh perspective.", url: "https://en.wikipedia.org/wiki/Castle", image: castle.url, colour: "bg-accent" },
+  { label: "Discovery", title: "An ocean of untold stories.", subtitle: "Look beneath the surface. Find something extraordinary.", url: "https://en.wikipedia.org/wiki/Ocean", image: ocean.url, colour: "bg-tools-pink" },
 ];
-
-const STEPS = [
-  { icon: Link2, title: "Paste a link", text: "Any public article, blog post or Wikipedia page.", color: "bg-tools-sky" },
-  { icon: FileText, title: "AI reads it", text: "The key points are pulled out and the source is kept.", color: "bg-tools-orange" },
-  { icon: Mic, title: "Script & voice", text: "Scenes, pictures and a narrator are made for you.", color: "bg-tools-pink" },
-  { icon: Play, title: "Ready to post", text: "Tweak anything, then download your video.", color: "bg-tools-lilac" },
-];
-
-function LoopVideo() {
-  const ref = useRef<HTMLVideoElement>(null);
-  useEffect(() => {
-    const v = ref.current;
-    if (!v || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    try { void v.play()?.catch?.(() => undefined); } catch { /* autoplay not available */ }
-  }, []);
-  return <video ref={ref} src={octopusVideo.url} poster={octopusPoster.url} muted loop playsInline preload="metadata" aria-label="Example video made from the Octopus article" className="h-full w-full object-cover" />;
-}
 
 export default function ArticleHero({ onPick, current }: { onPick: (url: string) => void; current: string }) {
+  const [selected, setSelected] = useState(0);
+  const story = STORIES[selected] ?? STORIES[0];
   return (
     <>
-      <section className="relative overflow-hidden rounded-[2rem] border border-border bg-card p-6 sm:p-10">
-        <div aria-hidden className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-tools-sky/30 blur-3xl animate-pulse-glow" />
-        <div aria-hidden className="pointer-events-none absolute -bottom-28 right-0 h-80 w-80 rounded-full bg-tools-pink/25 blur-3xl animate-pulse-glow" />
-        <div className="relative grid items-center gap-8 lg:grid-cols-[1.1fr_1fr]">
-          <div>
-            <span className="inline-flex items-center gap-2 rounded-full bg-tools-sky px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-background">
-              <Link2 className="h-3.5 w-3.5" /> Article to video
-            </span>
-            <h1 className="mt-4 font-display text-4xl font-extrabold leading-[1.05] sm:text-5xl">
-              Any link. <span className="bg-gradient-to-r from-tools-sky via-tools-lilac to-tools-pink bg-clip-text text-transparent">One great video.</span>
-            </h1>
-            <p className="mt-4 max-w-md text-muted-foreground">Paste a blog post, news story or Wikipedia article. Vydora reads it, picks out what matters and turns it into a narrated video with scenes — with the source kept on screen.</p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <a href="#article-form" className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-extrabold text-primary-foreground transition-transform hover:-translate-y-0.5">
-                Paste your link <ArrowDown className="h-4 w-4" />
-              </a>
-              <Link to="/dashboard" className="inline-flex items-center gap-2 rounded-full border border-border px-5 py-2.5 text-sm font-bold hover:border-primary">
-                <Play className="h-4 w-4" /> My videos
-              </Link>
-            </div>
+      <section className="border-t-2 border-tools-sky">
+        <div className="flex flex-wrap items-center justify-between gap-3 py-4">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest"><BookOpen className="h-4 w-4 text-tools-sky" /> Vydora / The story desk</div>
+          <Button asChild variant="ghost" size="sm"><Link to="/dashboard">My videos <ArrowRight /></Link></Button>
+        </div>
+        <div className="flex flex-wrap items-end justify-between gap-5 border-t border-border pb-6 pt-5">
+          <h1 className="font-display text-4xl font-extrabold leading-tight tracking-normal sm:text-6xl">Article <span className="text-tools-sky">to video.</span></h1>
+          <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">Give a good read a whole new life. Turn a public article into a story with pictures, narration and captions.</p>
+        </div>
+        <div className="relative isolate min-h-[390px] overflow-hidden sm:min-h-[440px]">
+          <img key={story.image} src={story.image} alt={story.label === "Space" ? "Original artwork of a rocket exploring space" : story.label === "History" ? "Original storybook castle artwork" : "Ocean waves breaking on a rocky coast"} className="absolute inset-0 h-full w-full object-cover motion-safe:animate-kenburns" />
+          <div className={`absolute left-4 top-4 flex items-center gap-2 px-3 py-2 text-xs font-extrabold uppercase tracking-widest text-accent-foreground sm:left-7 sm:top-7 ${story.colour}`}><span className="h-2 w-2 rounded-full bg-background" />Story inspiration / 0{selected + 1}</div>
+          <div className="absolute inset-x-0 bottom-0 flex flex-col items-start gap-4 bg-background p-5 sm:inset-x-auto sm:bottom-6 sm:left-6 sm:max-w-[520px] sm:p-6">
+            <h2 className="font-display text-3xl font-extrabold leading-tight tracking-normal sm:text-4xl">{story.title}</h2>
+            <p className="text-sm text-muted-foreground">{story.subtitle}</p>
+            <Button type="button" onClick={() => onPick(story.url)} className="bg-tools-sky font-bold text-accent-foreground hover:bg-tools-sky">{current.trim() === story.url ? <Check /> : <Link2 />}{current.trim() === story.url ? "Article selected" : "Use this article"}<ArrowRight /></Button>
           </div>
-          <div className="relative mx-auto w-full max-w-md">
-            <div className="absolute -left-4 top-6 z-10 hidden w-44 -rotate-6 rounded-2xl border border-border bg-background/95 p-3 shadow-xl animate-float sm:block">
-              <div className="flex items-center gap-2 text-[11px] font-bold text-tools-sky"><FileText className="h-3.5 w-3.5" /> wikipedia.org</div>
-              <div className="mt-2 space-y-1.5">
-                <div className="h-1.5 w-full rounded bg-muted" /><div className="h-1.5 w-4/5 rounded bg-muted" /><div className="h-1.5 w-11/12 rounded bg-tools-sky/60" /><div className="h-1.5 w-3/5 rounded bg-muted" />
-              </div>
-            </div>
-            <div className="overflow-hidden rounded-3xl border-4 border-background shadow-2xl rotate-2 aspect-video">
-              <LoopVideo />
-            </div>
-            <div className="absolute -bottom-4 right-2 inline-flex items-center gap-2 rounded-full bg-tools-orange px-3 py-1.5 text-xs font-extrabold text-background shadow-lg">
-              <Wand2 className="h-3.5 w-3.5" /> Made from one link
-            </div>
-          </div>
+        </div>
+        <div className="grid grid-cols-3 border-b border-border">
+          {STORIES.map((item, index) => <Button key={item.url} type="button" variant="ghost" aria-pressed={selected === index} onClick={() => setSelected(index)} className={`h-auto min-h-16 justify-start rounded-none border-r border-border px-3 py-4 text-left last:border-r-0 sm:px-5 ${selected === index ? "bg-tools-sky text-accent-foreground hover:bg-tools-sky" : "hover:bg-secondary hover:text-foreground"}`}><span className="text-xs opacity-70">0{index + 1}</span><span className="font-bold">{item.label}</span><ArrowRight className="ml-auto hidden sm:block" /></Button>)}
         </div>
       </section>
 
-      <section className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {STEPS.map((s, i) => (
-          <div key={s.title} className="group rounded-2xl border border-border bg-card p-4 transition-transform hover:-translate-y-1">
-            <div className="flex items-center gap-3">
-              <span className={`grid h-9 w-9 place-items-center rounded-xl ${s.color} text-background transition-transform group-hover:rotate-6`}><s.icon className="h-4 w-4" /></span>
-              <span className="text-xs font-bold text-muted-foreground">Step {i + 1}</span>
-            </div>
-            <h3 className="mt-3 font-display font-bold">{s.title}</h3>
-            <p className="mt-1 text-sm text-muted-foreground">{s.text}</p>
-          </div>
-        ))}
+      <section className="my-7 flex flex-col gap-5 bg-tools-sky px-5 py-6 text-accent-foreground sm:flex-row sm:items-center sm:justify-between sm:px-7">
+        <div><p className="text-xs font-extrabold uppercase tracking-widest">Less scrolling. More storytelling.</p><h2 className="mt-1 text-2xl font-extrabold tracking-normal">Found a story? Make it a video.</h2></div>
+        <Button asChild className="shrink-0 bg-background text-foreground hover:bg-background"><a href="#article-form">Paste your own link <ArrowDown /></a></Button>
       </section>
 
-      <section className="mt-6">
-        <div className="flex items-center gap-2 text-sm font-bold"><Sparkles className="h-4 w-4 text-primary" /> No link handy? Try one of these</div>
-        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {SAMPLES.map((s) => {
-            const on = current.trim() === s.url;
-            return (
-              <button key={s.url} type="button" onClick={() => onPick(s.url)} aria-pressed={on}
-                className={`group relative h-24 overflow-hidden rounded-2xl border-2 text-left transition-all hover:-translate-y-1 ${on ? "border-primary" : "border-transparent"}`}>
-                <img src={s.img} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-110" />
-                <span className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/30 to-transparent" />
-                <span className="absolute bottom-2 left-3 font-display text-sm font-extrabold text-foreground">{s.label}</span>
-              </button>
-            );
-          })}
-        </div>
+      <section className="grid grid-cols-2 gap-x-5 gap-y-5 border-b border-border pb-7 sm:grid-cols-4" aria-label="From article to finished video">
+        {[{ icon: Link2, title: "Your source", text: "A public article or blog post.", colour: "text-tools-sky" }, { icon: FileText, title: "Your story", text: "Key points become a scene script.", colour: "text-accent" }, { icon: Mic, title: "Your voice", text: "Choose the narrator and the mood.", colour: "text-tools-pink" }, { icon: Play, title: "Your video", text: "Edit, download and share.", colour: "text-primary" }].map((step, index) => <div key={step.title}><div className="flex items-center gap-2"><step.icon className={`h-5 w-5 ${step.colour}`} /><span className="text-xs font-bold text-muted-foreground">0{index + 1}</span></div><h3 className="mt-3 font-bold tracking-normal">{step.title}</h3><p className="mt-1 text-sm text-muted-foreground">{step.text}</p></div>)}
       </section>
     </>
   );

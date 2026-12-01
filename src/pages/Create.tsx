@@ -264,7 +264,8 @@ export default function Create({ fromUrl = false, adMode = false, onPlan, planEx
             <div className="flex gap-2"><Button size="sm" asChild><Link to="/billing?topup=5#top-ups">Top up £5</Link></Button><Button size="sm" variant="outline" asChild><Link to="/pricing">View plans</Link></Button></div>
           </div>
         )}
-        <form onSubmit={create} className={`${onPlan ? "" : "mt-6 "}grid gap-5 ${createPage ? "border-t-2 border-accent bg-background py-7" : "rounded-xl border border-border bg-card p-6"}`}>
+        <form onSubmit={create} className={`${onPlan ? "" : "mt-6 "}grid gap-5 ${articlePage ? "border-t-2 border-tools-sky bg-background py-7" : createPage ? "border-t-2 border-accent bg-background py-7" : "rounded-xl border border-border bg-card p-6"}`}>
+          {articlePage && <h2 className="flex items-center gap-3 text-2xl font-extrabold tracking-normal"><span className="grid h-9 w-9 place-items-center rounded-md bg-tools-sky text-sm text-accent-foreground">01</span>Bring your article.</h2>}
           {createPage && <h2 className="flex items-center gap-3 text-2xl font-extrabold tracking-normal"><span className="grid h-9 w-9 place-items-center rounded-md bg-accent text-sm text-accent-foreground">01</span>Your story starts here.</h2>}
           {adMode ? (
             <div className="grid gap-2">
@@ -321,7 +322,7 @@ export default function Create({ fromUrl = false, adMode = false, onPlan, planEx
           ) : fromUrl ? (
             <div className="grid gap-2">
               <Label htmlFor="url">Article link</Label>
-              <Input id="url" type="url" required placeholder="https://en.wikipedia.org/wiki/Octopus" value={url} onChange={(e) => setUrl(e.target.value)} />
+              <Input id="url" type="url" required placeholder="https://example.com/your-article" value={url} onChange={(e) => setUrl(e.target.value)} />
               <Label htmlFor="angle" className="mt-2">Angle or focus (optional)</Label>
               <Textarea id="angle" rows={2} placeholder="e.g. Focus on the most surprising facts, for a curious teenage audience" value={topic} onChange={(e) => setTopic(e.target.value)} />
               <p className="text-xs text-muted-foreground">The article is listed as the source on your video. Reading it costs the same as "Use real facts".</p>
@@ -368,6 +369,7 @@ export default function Create({ fromUrl = false, adMode = false, onPlan, planEx
               </label>
             </div>
           )}
+          {articlePage && <h2 className="mt-4 flex items-center gap-3 border-t border-border pt-6 text-2xl font-extrabold tracking-normal"><span className="grid h-9 w-9 place-items-center rounded-md bg-tools-pink text-sm text-accent-foreground">02</span>Set the direction.</h2>}
           {createPage && <h2 className="mt-4 flex items-center gap-3 border-t border-border pt-6 text-2xl font-extrabold tracking-normal"><span className="grid h-9 w-9 place-items-center rounded-md bg-tools-sky text-sm text-accent-foreground">02</span>Make it yours.</h2>}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div className="grid gap-2">
@@ -476,7 +478,7 @@ export default function Create({ fromUrl = false, adMode = false, onPlan, planEx
   return (
     <div className="min-h-screen">
       <SiteHeader />
-      <main className={`container py-10 ${createPage ? "max-w-6xl" : ((fromUrl || adMode) && !onPlan) ? "max-w-5xl" : "max-w-4xl"}`}>
+      <main className={`container py-10 ${createPage || articlePage ? "max-w-6xl" : ((fromUrl || adMode) && !onPlan) ? "max-w-5xl" : "max-w-4xl"}`}>
         {adMode && !onPlan ? <AdsHero current={topic} onPick={(t, c) => { setTopic(t); setCta(c); document.getElementById("product")?.focus(); }} /> : createPage ? <CreateHero current={topic} onPick={(t) => { setTopic(t); setTemplate(null); document.getElementById("topic")?.focus(); }} /> : fromUrl && !onPlan ? <ArticleHero current={url} onPick={(u) => { setUrl(u); document.getElementById("url")?.focus(); }} /> : <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-4xl font-extrabold">{adMode ? "Product ads" : fromUrl ? "Article to video" : "Create video"}</h1>
@@ -496,8 +498,8 @@ export default function Create({ fromUrl = false, adMode = false, onPlan, planEx
         {formEl}
         {deferredPayment && paymentOpen && <CreatePaymentModal balance={paymentBalance} required={estCost} returnPath={paymentReturnPath} onClose={() => setPaymentOpen(false)} saveDraft={savePreparedDraft} />}
         {fromUrl && (
-          <section className="mt-6 rounded-xl border border-border bg-card p-6 text-sm">
-            <h2 className="font-display text-lg font-bold">Troubleshooting</h2>
+          <section className="mt-8 border-t-2 border-tools-sky py-7 text-sm">
+            <h2 className="font-display text-2xl font-bold tracking-normal">A better source. A better story.</h2>
             <ul className="mt-3 grid list-disc gap-2 pl-5 text-muted-foreground">
               <li>Use the full link to the article itself, starting with https:// — not a home page, search page or social media post.</li>
               <li>Pages behind a login or paywall, or ones that are mostly video, can't be read. Try a free, public version of the story.</li>
