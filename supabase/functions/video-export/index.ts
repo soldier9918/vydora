@@ -64,7 +64,7 @@ Deno.serve(async (req) => {
     // A quiet "check" for a video this account can't see (signed out, switched account, deleted) is not an error.
     if (!video) return action === "check" ? json({ decision: "missing" }) : json({ error: "Video not found." }, 404);
     const [{ data: scenes }, { data: cardRow }, account] = await Promise.all([
-      db.from("video_scenes").select("id, position, narration, initial_narration, image_path, audio_path, clip_path").eq("video_id", video.id).order("position"),
+      db.from("video_scenes").select("id, position, narration, initial_narration, image_path, audio_path, clip_path").eq("video_id", video.id).eq("user_id", uid).order("position"),
       db.from("user_brand_cards").select("cards").eq("user_id", uid).maybeSingle(),
       effectiveAccount(uid),
     ]);

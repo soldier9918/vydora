@@ -145,6 +145,7 @@ export type Database = {
           tags: string[]
           title: string
           updated_at: string
+          uploaded_by: string | null
         }
         ComputedFields: never
         Insert: {
@@ -161,6 +162,7 @@ export type Database = {
           tags?: string[]
           title: string
           updated_at?: string
+          uploaded_by?: string | null
         }
         Update: {
           audio_path?: string
@@ -176,6 +178,7 @@ export type Database = {
           tags?: string[]
           title?: string
           updated_at?: string
+          uploaded_by?: string | null
         }
         Relationships: []
       }
@@ -226,6 +229,7 @@ export type Database = {
         Row: {
           license_status: string
           notes: string
+          reviewed_by: string | null
           sound_id: string
           updated_at: string
         }
@@ -233,12 +237,14 @@ export type Database = {
         Insert: {
           license_status?: string
           notes?: string
+          reviewed_by?: string | null
           sound_id: string
           updated_at?: string
         }
         Update: {
           license_status?: string
           notes?: string
+          reviewed_by?: string | null
           sound_id?: string
           updated_at?: string
         }

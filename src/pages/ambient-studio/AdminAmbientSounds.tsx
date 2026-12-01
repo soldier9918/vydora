@@ -37,7 +37,7 @@ function SoundRow({ s, onChanged }: { s: Row; onChanged: () => void }) {
     const { error } = r.error ? r : await supabase.from("ambient_library_sounds").update({ title: d.title.trim() || s.title, category: d.category, description: d.description,
       tags: d.tags.split(",").map((t) => t.trim()).filter(Boolean).slice(0, 20), ...p }).eq("id", s.id);
     setBusy(false);
-    if (error) return toast.error(error.message.includes("licence") ? "Set a commercial licence status before making this sound public" : "Couldn't save");
+    if (error) return toast.error(error.message.includes("licence") ? "A different administrator must record licence evidence (at least 10 characters) before this sound can go public" : "Couldn't save");
     toast.success("Saved"); onChanged();
   };
   const replace = async (f: File) => {

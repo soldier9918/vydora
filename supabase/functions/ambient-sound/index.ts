@@ -68,12 +68,12 @@ Deno.serve(async (req) => {
       audio_path: b.path, content_type: type, size_bytes: size, duration_seconds: b.duration };
     if (b.library.replace_id) {
       const { data: old } = await admin.from("ambient_library_sounds").select("audio_path").eq("id", b.library.replace_id).single();
-      const { error } = await admin.from("ambient_library_sounds").update({ audio_path: b.path, content_type: type, size_bytes: size, duration_seconds: b.duration }).eq("id", b.library.replace_id);
+      const { error } = await admin.from("ambient_library_sounds").update({ audio_path: b.path, content_type: type, size_bytes: size, duration_seconds: b.duration, is_public: false }).eq("id", b.library.replace_id);
       if (error) return reject("Couldn't replace the sound", 500);
       if (old?.audio_path && old.audio_path !== b.path) await store.remove([old.audio_path]);
       return json({ id: b.library.replace_id });
     }
-    const { data, error } = await admin.from("ambient_library_sounds").insert({ ...row, is_public: false }).select("id").single();
+    const { data, error } = await admin.from("ambient_library_sounds").insert({ ...row, is_public: false, uploaded_by: uid }).select("id").single();
     if (error || !data) return reject("Couldn't save the sound", 500);
     await admin.from("ambient_sound_rights").insert({ sound_id: data.id, license_status: b.library.license_status });
     return json({ id: data.id });
