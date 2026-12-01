@@ -5,6 +5,7 @@ import { CalendarClock, Clapperboard, Download, Pencil, RotateCcw, Trash2, Youtu
 import { Switch } from "@/components/ui/switch";
 import { useAccount } from "@/lib/account";
 import { toast } from "sonner";
+import AutopilotHero from "@/components/autopilot/AutopilotHero";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import { Button } from "@/components/ui/button";
@@ -303,11 +304,10 @@ function AutopilotEditor() {
   return (
     <div className="min-h-screen">
       <SiteHeader />
-      <main className="container max-w-5xl py-12">
-        <h1 className="text-4xl font-extrabold">Autopilot</h1>
-        <p className="mt-2 text-muted-foreground">Plan when each video gets made and when it goes live on YouTube.</p>
+      <main className="container max-w-6xl py-12">
+        <AutopilotHero />
 
-        <div className="mt-6 grid gap-3 sm:grid-cols-3">
+        <div className="mt-8 grid gap-3 sm:grid-cols-3">
           <div className={stat}><p className="text-xs text-muted-foreground">Planned videos</p><p className="text-2xl font-bold">{plans.filter((p) => p.status === "planned").length}</p></div>
           <div className={stat}><p className="text-xs text-muted-foreground">Scheduled on YouTube</p><p className="text-2xl font-bold">{upcoming.length}</p></div>
           <div className={stat}><p className="text-xs text-muted-foreground">Next release</p><p className="text-lg font-bold">{upcoming[0] ? fmt(upcoming[0].publish_at!) : "None yet"}</p></div>
