@@ -71,11 +71,6 @@ function MobileGroup({ label, children }: { label: string; children: React.React
   );
 }
 
-const STUDIO_ITEMS: NavItem[] = [
-  { to: "/character-studio", label: "Character Studio", icon: UserRound },
-  { to: "/ambient-studio", label: "Ambient Sound Studio", icon: Waves },
-];
-
 const PRICING_ITEMS: NavItem[] = [
   { to: "/pricing", label: "Pricing & costs", icon: Sparkles },
   { to: "/billing", label: "Plans & Billing", icon: CreditCard },
@@ -93,7 +88,7 @@ export default function SiteHeader() {
   const close = () => setOpen(false);
   const doSignOut = async () => { close(); await signOut(); navigate("/"); };
 
-  const studiosActive = pathname.startsWith("/character-studio") || pathname.startsWith("/ambient-studio");
+  const studiosActive = pathname === "/all" || pathname === "/autopilot" || pathname.startsWith("/character-studio") || pathname.startsWith("/ambient-studio");
   const pricingActive = pathname === "/pricing" || pathname === "/billing";
 
   // From Billing itself the hash link would be a no-op, so scroll by hand.
@@ -121,8 +116,7 @@ export default function SiteHeader() {
               <Button variant="ghost" asChild className={`${navBtn} ${on("/from-url")}`}><Link to="/from-url" aria-current={on("/from-url") ? "page" : undefined}>Article to video</Link></Button>
               <Button variant="ghost" asChild className={`${navBtn} ${on("/series")}`}><Link to="/series" aria-current={on("/series") ? "page" : undefined}>Series</Link></Button>
               <Button variant="ghost" asChild className={`${navBtn} ${on("/ads")}`}><Link to="/ads" aria-current={on("/ads") ? "page" : undefined}>Product Ads</Link></Button>
-              <Button variant="ghost" asChild className={`${navBtn} ${on("/autopilot")}`}><Link to="/autopilot" aria-current={on("/autopilot") ? "page" : undefined}>Autopilot</Link></Button>
-              <NavDropdown label="All" active={studiosActive} items={STUDIO_ITEMS} />
+              <Button variant="ghost" asChild className={`${navBtn} ${studiosActive ? "text-primary" : ""}`}><Link to="/all" aria-current={studiosActive ? "page" : undefined}>All</Link></Button>
               <Button variant="ghost" asChild className={`${navBtn} ${on("/dashboard")}`}><Link to="/dashboard" aria-current={on("/dashboard") ? "page" : undefined}>My videos</Link></Button>
               <NavDropdown label="Pricing" active={pricingActive} items={PRICING_ITEMS} />
               <div className={`${balancePill} pr-1 ${low ? "border-primary/60 text-primary" : ""}`}>
@@ -181,11 +175,7 @@ export default function SiteHeader() {
                 <Link to="/from-url" onClick={close} className={`${mobileLink} ${on("/from-url")}`}>Article to video</Link>
                 <Link to="/series" onClick={close} className={`${mobileLink} ${on("/series")}`}>Series generator</Link>
                 <Link to="/ads" onClick={close} className={`${mobileLink} ${on("/ads")}`}>Product Ads</Link>
-                <Link to="/autopilot" onClick={close} className={`${mobileLink} ${on("/autopilot")}`}>Autopilot</Link>
-                <MobileGroup label="All studios">
-                  <Link to="/character-studio" onClick={close} className={`${mobileLink} ${on("/character-studio")}`}>Character Studio</Link>
-                  <Link to="/ambient-studio" onClick={close} className={`${mobileLink} ${on("/ambient-studio")}`}>Ambient Sound Studio</Link>
-                </MobileGroup>
+                <Link to="/all" onClick={close} className={`${mobileLink} ${studiosActive ? "text-primary" : ""}`}>All tools</Link>
                 <Link to="/dashboard" onClick={close} className={`${mobileLink} ${on("/dashboard")}`}>My videos</Link>
                 <MobileGroup label="Pricing &amp; Billing">
                   <Link to="/pricing" onClick={close} className={`${mobileLink} ${on("/pricing")}`}>Pricing &amp; costs</Link>

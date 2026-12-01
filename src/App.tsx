@@ -7,6 +7,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import ScrollToTop from "@/components/ScrollToTop";
 import RouteSeo from "@/components/RouteSeo";
 import { AuthProvider } from "@/hooks/useAuth";
+const AllTools = lazy(() => import("@/pages/AllTools"));
 const Autopilot = lazy(() => import("@/pages/Autopilot"));
 const CharacterStudio = lazy(() => import("@/pages/character-studio/CharacterStudio"));
 const CharacterLibrary = lazy(() => import("@/pages/character-studio/CharacterLibrary"));
@@ -87,6 +88,7 @@ const App = () => (
             <Route path="/from-url" element={<ProtectedRoute><Create key="url" fromUrl /></ProtectedRoute>} />
             <Route path="/series" element={<ProtectedRoute><Series /></ProtectedRoute>} />
             <Route path="/ads" element={<ProtectedRoute><Create key="ads" adMode /></ProtectedRoute>} />
+            <Route path="/all" element={<ProtectedRoute><AllTools /></ProtectedRoute>} />
             <Route path="/autopilot" element={<ProtectedRoute><Autopilot /></ProtectedRoute>} />
             <Route path="/character-studio" element={<ProtectedRoute><CharacterStudio /></ProtectedRoute>} />
             <Route path="/character-studio/library" element={<ProtectedRoute><CharacterLibrary /></ProtectedRoute>} />
