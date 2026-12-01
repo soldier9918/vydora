@@ -66,6 +66,12 @@
 - [x] Reuse all existing top-ups and the smallest sufficient default, with safe Product Ads checkout return; preserve account-scoped product details, settings and local photo files before leaving.
 - [x] Verify desktop/mobile checkout cancellation and simulated confirmed payment, including identical restored photo bytes and no automatic generation; 494 tests pass. No real charges, credit changes or AI spend; backend payment gates, prices and awards unchanged.
 
+# Autopilot payment prompt
+- [x] Keep setup and estimates accessible; check fresh payment eligibility and sufficient credits only on Add to plan, Make video and Retry, with all top-ups and the smallest sufficient default.
+- [x] Preserve account-scoped video settings, templates, dates, metadata and explicit publishing choice through safe Autopilot checkout return; never add or retry a plan automatically after payment.
+- [x] Include automatic metadata costs where applicable and estimate only missing assets on partial retries; keep existing subscription eligibility and scheduled charging unchanged.
+- [x] Verify desktop/mobile dates, cancelled/confirmed checkout recovery and gated actions; all 517 tests pass. No real schedules, payments, credit changes or AI spend.
+
 # Conversion analytics
 - [x] Add isolated event, attribution and payment analytics with admin-only reporting and historical reconstruction: 87 registrations and 9 ledger-proven payment rows, unknown historical money left unknown.
 - [x] Instrument consented pricing and purchase actions; observe existing Stripe checkout/webhook without changing awards.

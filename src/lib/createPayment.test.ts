@@ -65,4 +65,10 @@ describe("Create payment rules", () => {
       success_url: "https://vydora.ai/ads?checkout=success", cancel_url: "https://vydora.ai/ads?checkout=cancelled",
     });
   });
+  it("returns Autopilot checkout only to the prepared plan", () => {
+    expect(checkoutReturnUrls("https://vydora.ai", "/autopilot")).toEqual({
+      success_url: "https://vydora.ai/autopilot?checkout=success", cancel_url: "https://vydora.ai/autopilot?checkout=cancelled",
+    });
+    expect(checkoutReturnUrls("https://vydora.ai", "/autopilot?next=other").success_url).toBe("https://vydora.ai/billing?checkout=success");
+  });
 });

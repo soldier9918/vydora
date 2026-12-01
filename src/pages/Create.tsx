@@ -23,7 +23,7 @@ import { MUSIC_MOODS } from "@/lib/music";
 import { estimateCredits, websiteScenes, CREDIT_COSTS } from "@/lib/credits";
 import { aiFailureMessage } from "@/lib/aiStatus";
 import { useAuth } from "@/hooks/useAuth";
-import { clearCreateDraft, readCreateDraft, saveCreateDraft } from "@/lib/createDraft";
+import { clearCreateDraft, readCreateDraft, saveCreateDraft, type CreateDraft } from "@/lib/createDraft";
 import { clearAdDraft, readAdDraft, readAdPhotos, saveAdDraft, saveAdPhotos } from "@/lib/adDraft";
 import { useAccount } from "@/lib/account";
 import CreditsRequired from "@/components/CreditsRequired";
@@ -48,16 +48,19 @@ export const AD_FRAMEWORKS = [
 ];
 const AD_IMG_TYPES = ["image/png", "image/jpeg", "image/webp"];
 
-export default function Create({ fromUrl = false, adMode = false, onPlan, planExtra }: { fromUrl?: boolean; adMode?: boolean; onPlan?: (topic: string, settings: PlanSettings) => Promise<boolean>; planExtra?: ReactNode }) {
+export default function Create({ fromUrl = false, adMode = false, onPlan, planExtra, initialDraft, onDraftChange, planCreditExtra = 0 }: {
+  fromUrl?: boolean; adMode?: boolean; onPlan?: (topic: string, settings: PlanSettings) => Promise<boolean>; planExtra?: ReactNode;
+  initialDraft?: CreateDraft; onDraftChange?: (draft: CreateDraft) => void; planCreditExtra?: number;
+}) {
   const navigate = useNavigate();
   const createPage = window.location.pathname === "/create" && !fromUrl && !adMode && !onPlan;
   const adsPage = window.location.pathname === "/ads" && adMode && !fromUrl && !onPlan;
   const deferredPayment = createPage || adsPage;
   const { user, loading: authLoading } = useAuth();
   const [adDraft] = useState(() => adsPage ? readAdDraft(user?.id) : null);
-  const [init] = useState(() => initialSettings(adDraft?.settings));
+  const [init] = useState(() => initialSettings(initialDraft?.settings ?? adDraft?.settings));
   const g = (k: string, d: string) => (typeof init[k] === "string" ? (init[k] as string) : d);
-  const [topic, setTopic] = useState(() => new URLSearchParams(window.location.search).get("idea") ?? (window.location.pathname === "/create" ? readCreateDraft()?.topic ?? "" : adDraft?.topic ?? ""));
+  const [topic, setTopic] = useState(() => new URLSearchParams(window.location.search).get("idea") ?? initialDraft?.topic ?? (window.location.pathname === "/create" ? readCreateDraft()?.topic ?? "" : adDraft?.topic ?? ""));
   const [style, setStyle] = useState<string>(g("style", "Cinematic"));
   const [voice, setVoice] = useState<string>(g("voice", "Kore"));
   const [tone, setTone] = useState<string>(g("tone", "engaging"));
@@ -123,7 +126,8 @@ export default function Create({ fromUrl = false, adMode = false, onPlan, planEx
   useEffect(() => {
     if (createPage) saveCreateDraft(preparedDraft());
     if (adsPage && photosReady && !photoError) saveAdDraft(user?.id, preparedDraft(), adImages.length);
-  }, [createPage, adsPage, user?.id, photosReady, photoError, adImages.length, topic, style, voice, tone, scenes, caption, ratio, quality, mood, length, accent, speed, useFacts, template, url, framework, cta, webVisuals]);
+    if (onDraftChange) onDraftChange(preparedDraft());
+  }, [createPage, adsPage, onDraftChange, user?.id, photosReady, photoError, adImages.length, topic, style, voice, tone, scenes, caption, ratio, quality, mood, length, accent, speed, useFacts, template, url, framework, cta, webVisuals]);
 
   useEffect(() => {
     if (!adsPage) return;
@@ -180,9 +184,10 @@ export default function Create({ fromUrl = false, adMode = false, onPlan, planEx
     if (!user && !onPlan) { signUpWithDraft(); return; }
     if (onPlan) {
       setBusy(true);
-      const ok = await onPlan(topic, { style, voice, tone, scenes, caption, ratio, quality, mood, length, accent, speed, useFacts });
-      setBusy(false);
-      if (ok) setTopic("");
+      try {
+        const ok = await onPlan(topic, { style, voice, tone, scenes, caption, ratio, quality, mood, length, accent, speed, useFacts });
+        if (ok) setTopic("");
+      } finally { setBusy(false); }
       return;
     }
     if (deferredPayment) {
@@ -238,7 +243,7 @@ export default function Create({ fromUrl = false, adMode = false, onPlan, planEx
     }
   };
 
-  const estCost = estimateCredits({ websiteScenes: autoWeb ? websiteScenes(Number(scenes)).length : 0, scenes: Number(scenes), useFacts: useFacts || fromUrl || (adMode && !!url.trim()), quality });
+  const estCost = estimateCredits({ websiteScenes: autoWeb ? websiteScenes(Number(scenes)).length : 0, scenes: Number(scenes), useFacts: useFacts || fromUrl || (adMode && !!url.trim()), quality }) + (onPlan ? planCreditExtra : 0);
   // The whole video (script + every scene's image and voiceover) must be affordable before we start.
   const creditsOk = !!onPlan || !account || account.isAdmin || account.balance >= estCost;
 
@@ -443,7 +448,7 @@ export default function Create({ fromUrl = false, adMode = false, onPlan, planEx
           </p>
           {planExtra}
           <p className="flex items-center justify-between rounded-lg border border-border bg-background px-3 py-2 text-sm">
-            <span className="text-muted-foreground">Estimated cost (script, images, voiceovers, quality)</span>
+            <span className="text-muted-foreground">{onPlan && planCreditExtra > 0 ? "Estimated cost (video, title, description, tags and thumbnail image)" : "Estimated cost (script, images, voiceovers, quality)"}</span>
             <Link to="/pricing" className="font-display font-bold text-primary hover:underline">⚡ {estCost} credits</Link>
           </p>
           {!deferredPayment && !onPlan && account && (!generationAllowed || !creditsOk) && <CreditsRequired balance={account.balance} required={estCost} />}

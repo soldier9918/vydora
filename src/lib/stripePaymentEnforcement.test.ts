@@ -138,4 +138,16 @@ describe("real payment handlers with simulated Stripe confirmations", () => {
     }));
     expect(state.grants).toHaveLength(0);
   });
+  it("Autopilot checkout changes only the return destination, not prices or credit awards", async () => {
+    if (!checkout) throw Error("Missing checkout handler");
+    const response = await checkout(new Request("https://example.com", { method: "POST", body: JSON.stringify({ amount_gbp: 10, return_path: "/autopilot" }) }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ credits: 250 });
+    expect(state.checkout).toHaveBeenCalledWith(expect.objectContaining({
+      mode: "payment", success_url: "https://example.com/autopilot?checkout=success", cancel_url: "https://example.com/autopilot?checkout=cancelled",
+      metadata: expect.objectContaining({ credits: "250" }),
+      line_items: [expect.objectContaining({ price_data: expect.objectContaining({ unit_amount: 1000, currency: "gbp" }) })],
+    }));
+    expect(state.grants).toHaveLength(0);
+  });
 });

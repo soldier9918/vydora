@@ -14,7 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 export default function CreatePaymentModal({ balance, required, onClose, saveDraft, returnPath = "/create" }: {
   balance: number; required: number; onClose: () => void; saveDraft: () => boolean | Promise<boolean>;
-  returnPath?: "/create" | "/series" | "/ads";
+  returnPath?: "/create" | "/series" | "/ads" | "/autopilot";
 }) {
   const navigate = useNavigate();
   const recommended = recommendedCreateTopup(balance, required);
@@ -49,8 +49,8 @@ export default function CreatePaymentModal({ balance, required, onClose, saveDra
     <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg border-primary/30 sm:max-w-xl">
       <DialogHeader className="text-left">
         <Wallet className="mb-2 h-7 w-7 text-primary" aria-hidden="true" />
-        <DialogTitle className="pr-6 font-display text-2xl tracking-normal">{returnPath === "/ads" ? "Your product ad is ready to create" : returnPath === "/series" ? "Continue with your series" : "Your video is ready to create"}</DialogTitle>
-        <DialogDescription>{returnPath === "/ads" ? "Top up from £5 or choose a subscription to generate your product ad." : returnPath === "/series" ? "Top up from £5 or choose a subscription to plan and create your series." : "Top up from £5 or choose a subscription to generate your video."}</DialogDescription>
+        <DialogTitle className="pr-6 font-display text-2xl tracking-normal">{returnPath === "/autopilot" ? "Continue with Autopilot" : returnPath === "/ads" ? "Your product ad is ready to create" : returnPath === "/series" ? "Continue with your series" : "Your video is ready to create"}</DialogTitle>
+        <DialogDescription>{returnPath === "/autopilot" ? "Top up from £5 for video credits or choose a subscription. Automatic making still requires Creator or Pro." : returnPath === "/ads" ? "Top up from £5 or choose a subscription to generate your product ad." : returnPath === "/series" ? "Top up from £5 or choose a subscription to plan and create your series." : "Top up from £5 or choose a subscription to generate your video."}</DialogDescription>
       </DialogHeader>
       <dl className="grid grid-cols-3 gap-2 border-y border-border py-4 text-center">
         {[["Current balance", balance], [returnPath === "/ads" ? "Ad requires" : returnPath === "/series" ? "Credits required" : "Video requires", required], ["Additional needed", needed]].map(([label, value]) =>

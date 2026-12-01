@@ -1,3 +1,18 @@
+import { CREDIT_COSTS, estimateCredits } from "./credits";
+
+export function autopilotGenerationCost(settings: Record<string, string | boolean> | null, automatic: boolean) {
+  const meta = automatic && settings?.meta === "auto";
+  return estimateCredits({ scenes: Number(settings?.scenes) || 6, useFacts: settings?.useFacts === true, seo: meta, thumbnail: meta });
+}
+
+/** A retry pays only for missing assets; completed work is not estimated a second time. */
+export function autopilotRemainingCost(settings: Record<string, string | boolean> | null,
+  scenes: { image_path: string | null; clip_path: string | null; audio_path: string | null }[],
+  video: { seo: unknown; thumbnail_path: string | null }) {
+  const assets = scenes.reduce((sum, scene) => sum + (!scene.image_path && !scene.clip_path ? CREDIT_COSTS.image : 0) + (!scene.audio_path ? CREDIT_COSTS.voice : 0), 0);
+  return assets + (settings?.meta === "auto" ? (!video.seo ? CREDIT_COSTS.seo : 0) + (!video.thumbnail_path ? CREDIT_COSTS.thumbnail : 0) : 0);
+}
+
 // Autopilot plans can be at most 20 Minutes long (manual videos keep their plan limits).
 export const AUTOPILOT_MAX_SECONDS = 20 * 60;
 export const autopilotLengthOk = (seconds: number) => Number(seconds) > 0 && Number(seconds) <= AUTOPILOT_MAX_SECONDS;

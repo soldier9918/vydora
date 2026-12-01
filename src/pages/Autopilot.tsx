@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarClock, Clapperboard, Download, Pencil, RotateCcw, Trash2, Youtube } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
@@ -14,7 +14,12 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { Progress } from "@/components/ui/progress";
 import { DateTimePicker } from "@/components/ui/datetime-picker";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { AUTOPILOT_HELP, autopilotLengthOk, friendlyAutopilotError } from "@/lib/autopilot";
+import { AUTOPILOT_HELP, autopilotLengthOk, friendlyAutopilotError, autopilotGenerationCost, autopilotRemainingCost } from "@/lib/autopilot";
+import { CREDIT_COSTS } from "@/lib/credits";
+import { canStartCreateGeneration } from "@/lib/createPayment";
+import { readAutopilotDraft, saveAutopilotDraft, clearAutopilotDraft } from "@/lib/autopilotDraft";
+import type { CreateDraft } from "@/lib/createDraft";
+import CreatePaymentModal from "@/components/CreatePaymentModal";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import Create, { type PlanSettings } from "@/pages/Create";
@@ -119,17 +124,61 @@ function EditPlanDialog({ plan, onClose, onSaved }: { plan: Plan; onClose: () =>
 
 export default function Autopilot() {
   const { user } = useAuth();
+  return <AutopilotEditor key={user?.id ?? "visitor"} />;
+}
+
+function AutopilotEditor() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
   const qc = useQueryClient();
-  const [createOn, setCreateOn] = useState("");
-  const [publishOn, setPublishOn] = useState("");
+  const [draft] = useState(() => readAutopilotDraft(user?.id));
+  const [videoDraft, setVideoDraft] = useState<CreateDraft>(draft?.video ?? { topic: "", settings: {} });
+  const [createOn, setCreateOn] = useState(draft?.createOn ?? "");
+  const [publishOn, setPublishOn] = useState(draft?.publishOn ?? "");
   const cloud = true;
-  const { data: acct } = useAccount();
-  const [meta, setMeta] = useState<"auto" | "manual">("auto");
-  const [metaTitle, setMetaTitle] = useState("");
-  const [metaDescription, setMetaDescription] = useState("");
-  const [metaTags, setMetaTags] = useState("");
-  const [consent, setConsent] = useState(false);
+  const { data: acct, refetch: refreshAccount } = useAccount();
+  const [meta, setMeta] = useState<"auto" | "manual">(draft?.meta ?? "auto");
+  const [metaTitle, setMetaTitle] = useState(draft?.metaTitle ?? "");
+  const [metaDescription, setMetaDescription] = useState(draft?.metaDescription ?? "");
+  const [metaTags, setMetaTags] = useState(draft?.metaTags ?? "");
+  const [consent, setConsent] = useState(draft?.consent ?? false);
+  const [checking, setChecking] = useState(false);
+  const [actionBusy, setActionBusy] = useState(false);
+  const [payment, setPayment] = useState<{ balance: number; required: number } | null>(null);
   const [editing, setEditing] = useState<Plan | null>(null);
+
+  const savePreparedDraft = () => {
+    const saved = saveAutopilotDraft(user?.id, { video: videoDraft, createOn, publishOn, meta, metaTitle, metaDescription, metaTags, consent });
+    if (!saved) toast.error("Your video plan couldn't be saved. Please keep this page open and try again.");
+    return saved;
+  };
+  useEffect(() => {
+    saveAutopilotDraft(user?.id, { video: videoDraft, createOn, publishOn, meta, metaTitle, metaDescription, metaTags, consent });
+  }, [user?.id, videoDraft, createOn, publishOn, meta, metaTitle, metaDescription, metaTags, consent]);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const checkout = params.get("checkout");
+    if (!checkout) return;
+    if (checkout === "success") toast.info("Your video plan is saved. Add it when you're ready.", { position: "top-center" });
+    if (checkout === "cancelled") toast.info("Checkout cancelled. Your prepared video plan is still here.", { position: "top-center" });
+    params.delete("checkout");
+    navigate({ pathname: "/autopilot", search: params.toString() }, { replace: true });
+    if (user) void refreshAccount();
+  }, [navigate, refreshAccount, user]);
+
+  const checkPayment = async (required: number, alwaysShow = false) => {
+    setChecking(true);
+    try {
+      const fresh = await refreshAccount();
+      if (fresh.isError || !fresh.data) throw new Error("Couldn't check your credits.");
+      if (alwaysShow || !canStartCreateGeneration(fresh.data, required)) {
+        setPayment({ balance: fresh.data.balance, required });
+        return false;
+      }
+      return true;
+    } catch { toast.error("Couldn't check your credits. Please try again."); return false; }
+    finally { setChecking(false); }
+  };
   const { data: access, refetch: refetchAccess } = useQuery({
     queryKey: ["autopilot-access"], enabled: !!user,
     queryFn: async () => ((await supabase.rpc("autopilot_access")).data ?? {}) as { eligible?: boolean; launched?: boolean; subscribed?: boolean; admin?: boolean },
@@ -172,11 +221,29 @@ export default function Autopilot() {
     if (error || !data) { toast.error("Couldn't prepare the download."); return; }
     window.location.href = data.signedUrl;
   };
-  const retry = async (id: string) => {
-    const { data } = await supabase.rpc("retry_autopilot_plan", { _plan: id });
+  const runPlanAction = async (plan: Plan, action: () => Promise<void>, alwaysShow = false) => {
+    if (checking || actionBusy || !user) return;
+    setActionBusy(true);
+    try {
+      let required = autopilotGenerationCost(plan.settings, plan.cloud);
+      if (plan.cloud && plan.video_id) {
+        const [video, scenes] = await Promise.all([
+          supabase.from("videos").select("seo, thumbnail_path").eq("id", plan.video_id).eq("user_id", user.id).maybeSingle(),
+          supabase.from("video_scenes").select("image_path, clip_path, audio_path").eq("video_id", plan.video_id).eq("user_id", user.id),
+        ]);
+        if (video.error || scenes.error || !video.data || !scenes.data) throw new Error("Couldn't check this video's remaining credits.");
+        required = autopilotRemainingCost(plan.settings, scenes.data, video.data);
+      }
+      if (!await checkPayment(required, alwaysShow)) return;
+      await action();
+    } catch { toast.error("Couldn't continue with this video. Please try again."); }
+    finally { setActionBusy(false); }
+  };
+  const retry = (plan: Plan) => runPlanAction(plan, async () => {
+    const { data } = await supabase.rpc("retry_autopilot_plan", { _plan: plan.id });
     if (!data) toast.error("Couldn't retry this one."); else toast.success("It will be retried in a moment.");
     qc.invalidateQueries({ queryKey: ["autopilot-plans"] }); qc.invalidateQueries({ queryKey: ["autopilot-runs"] });
-  };
+  });
 
   const { data: plans = [] } = useQuery({
     queryKey: ["autopilot-plans"], enabled: !!user,
@@ -216,9 +283,12 @@ export default function Autopilot() {
     const auto = canCloud && cloud;
     if (meta === "manual" && metaTitle.trim().length < 3) { toast.error("Write a title, or choose to make it automatically."); return false; }
     const full = { ...settings, meta, ...(meta === "manual" ? { metaTitle: metaTitle.trim(), metaDescription: metaDescription.trim(), metaTags } : {}) };
+    setVideoDraft({ topic, settings: { ...videoDraft.settings, ...settings } });
+    if (!await checkPayment(autopilotGenerationCost(full, auto))) return false;
     const { error } = await supabase.from("autopilot_plans").insert({ user_id: user.id, topic: topic.trim(), settings: full, cloud: auto, publish_consent: auto && !!publishOn && consent, create_on: new Date(createOn).toISOString(), publish_on: publishOn ? new Date(publishOn).toISOString() : null });
     if (error) { toast.error(error.message); return false; }
     setCreateOn(""); setPublishOn(""); setConsent(false); setMetaTitle(""); setMetaDescription(""); setMetaTags("");
+    clearAutopilotDraft(user.id);
     toast.success("Added to your Autopilot plan.");
     qc.invalidateQueries({ queryKey: ["autopilot-plans"] });
     return true;
@@ -255,7 +325,7 @@ export default function Autopilot() {
         <section className="mt-10">
           <h2 className="flex items-center gap-2 text-xl font-bold"><Clapperboard className="h-5 w-5 text-primary" />Video plan</h2>
           <div className="mt-4">
-            <Create onPlan={addPlan} planExtra={
+            <Create onPlan={addPlan} initialDraft={draft?.video} onDraftChange={setVideoDraft} planCreditExtra={canCloud && cloud && meta === "auto" ? CREDIT_COSTS.seo + CREDIT_COSTS.thumbnail : 0} planExtra={
               <div className="grid gap-3">
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className="grid gap-1 text-xs font-semibold text-muted-foreground">Make it on
@@ -320,13 +390,16 @@ export default function Autopilot() {
                     </div>
                   )}
                   {(p.note || c?.error) && <span className="w-full text-xs text-destructive">{c?.error ?? friendlyAutopilotError(p.note)}</span>}
-                  {p.status === "skipped" && /credit/i.test(p.note ?? "") && <Button asChild size="sm" variant="outline"><Link to="/pricing">Top up</Link></Button>}
+                  {p.status === "skipped" && /credit/i.test(p.note ?? "") && <Button size="sm" variant="outline" disabled={checking || actionBusy} onClick={() => runPlanAction(p as Plan, async () => {}, true)}>Top up</Button>}
                   {c?.job?.youtube_video_id && <Button asChild size="sm" variant="outline"><a href={`https://studio.youtube.com/video/${c.job.youtube_video_id}/edit`} target="_blank" rel="noreferrer">YouTube</a></Button>}
                   {c?.job?.output_path && c.job.status === "completed" && <Button size="sm" variant="outline" onClick={() => download(c.job!.output_path!)}><Download className="mr-1 h-4 w-4" />Download</Button>}
-                  {(p.status === "skipped" || p.status === "failed") && <Button size="sm" variant="outline" onClick={() => retry(p.id)}><RotateCcw className="mr-1 h-4 w-4" />Retry</Button>}
+                  {(p.status === "skipped" || p.status === "failed") && <Button size="sm" variant="outline" disabled={checking || actionBusy} onClick={() => retry(p as Plan)}><RotateCcw className="mr-1 h-4 w-4" />Retry</Button>}
                 </>); })()}
                 {p.cloud ? null : p.status === "made" ? <span className="text-xs font-semibold text-primary">Made</span> : (
-                  <Button asChild size="sm" onClick={() => markMade(p.id)}><Link to={`/create?idea=${encodeURIComponent(p.topic)}&settings=${encodeURIComponent(JSON.stringify(p.settings ?? {}))}`}>Make video</Link></Button>
+                  <Button size="sm" disabled={checking || actionBusy} onClick={() => runPlanAction(p as Plan, async () => {
+                    await markMade(p.id);
+                    navigate(`/create?idea=${encodeURIComponent(p.topic)}&settings=${encodeURIComponent(JSON.stringify(p.settings ?? {}))}`);
+                  })}>Make video</Button>
                 )}
                 {p.status === "planned" && !p.video_id && (
                   <Button size="icon" variant="ghost" aria-label="Edit plan" onClick={() => setEditing(p as Plan)}><Pencil className="h-4 w-4" /></Button>
@@ -365,6 +438,7 @@ export default function Autopilot() {
           </ul>
         </section>
       </main>
+      {payment && <CreatePaymentModal balance={payment.balance} required={payment.required} returnPath="/autopilot" onClose={() => setPayment(null)} saveDraft={savePreparedDraft} />}
       {editing && <EditPlanDialog plan={editing} onClose={() => setEditing(null)} onSaved={() => qc.invalidateQueries({ queryKey: ["autopilot-plans"] })} />}
       <SiteFooter />
     </div>
