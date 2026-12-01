@@ -4,6 +4,17 @@ import { Button } from "@/components/ui/button";
 import reef from "@/assets/create/create-reef.jpg.asset.json";
 import rocket from "@/assets/create/create-rocket.jpg.asset.json";
 import island from "@/assets/create/create-island.jpg.asset.json";
+import c_script from "@/assets/create/card-script.jpg.asset.json";
+import c_scenes from "@/assets/create/card-scenes.jpg.asset.json";
+import c_narrator from "@/assets/create/card-narrator.jpg.asset.json";
+import c_music from "@/assets/create/card-music.jpg.asset.json";
+import c_captions from "@/assets/create/card-captions.jpg.asset.json";
+import c_atlantis from "@/assets/create/card-atlantis.jpg.asset.json";
+import c_mars from "@/assets/create/card-mars.jpg.asset.json";
+import c_area51 from "@/assets/create/card-area51.jpg.asset.json";
+import c_money from "@/assets/create/card-money.jpg.asset.json";
+import c_tokyo from "@/assets/create/card-tokyo.jpg.asset.json";
+import c_sleep from "@/assets/create/card-sleep.jpg.asset.json";
 
 const SCENES = [
   { img: reef.url, kind: "AI documentary", title: "A city beneath the sea", topic: "A glowing underwater city where jellyfish light up the streets", time: "0:20" },
@@ -11,21 +22,24 @@ const SCENES = [
   { img: island.url, kind: "Fantasy tale", title: "A world above the clouds", topic: "A floating island with waterfalls and a mysterious castle above the clouds", time: "1:00" },
 ];
 const PIECES = [
-  { icon: Wand2, label: "Script", note: "Written for you", tone: "bg-accent" },
-  { icon: ImageIcon, label: "Scenes", note: "Picture by picture", tone: "bg-tools-sky" },
-  { icon: Mic, label: "Narrator", note: "A voice you pick", tone: "bg-tools-pink" },
-  { icon: Music, label: "Music", note: "Matched to the mood", tone: "bg-tools-lilac" },
-  { icon: Captions, label: "Captions", note: "Words on screen", tone: "bg-tools-orange" },
+  { icon: Wand2, label: "Script", img: c_script.url, note: "Written for you", tone: "bg-accent" },
+  { icon: ImageIcon, label: "Scenes", img: c_scenes.url, note: "Picture by picture", tone: "bg-tools-sky" },
+  { icon: Mic, label: "Narrator", img: c_narrator.url, note: "A voice you pick", tone: "bg-tools-pink" },
+  { icon: Music, label: "Music", img: c_music.url, note: "Matched to the mood", tone: "bg-tools-lilac" },
+  { icon: Captions, label: "Captions", img: c_captions.url, note: "Words on screen", tone: "bg-tools-orange" },
 ];
 const IDEAS = [
-  { icon: Castle, label: "Lost worlds", topic: "The lost city of Atlantis: myth or memory?", tone: "bg-tools-sky" },
-  { icon: Rocket, label: "Space", topic: "What daily life on a Mars colony in 2050 would be like", tone: "bg-tools-pink" },
-  { icon: Eye, label: "Mysteries", topic: "What really happens inside Area 51", tone: "bg-tools-lilac" },
-  { icon: Coins, label: "Money", topic: "How compound interest quietly makes people rich", tone: "bg-accent" },
-  { icon: Plane, label: "Travel", topic: "24 hours in Tokyo: the city that never stops", tone: "bg-tools-orange" },
-  { icon: Brain, label: "Wellbeing", topic: "Why your brain needs sleep more than food", tone: "bg-primary" },
+  { icon: Castle, label: "Lost worlds", img: c_atlantis.url, topic: "The lost city of Atlantis: myth or memory?", tone: "bg-tools-sky" },
+  { icon: Rocket, label: "Space", img: c_mars.url, topic: "What daily life on a Mars colony in 2050 would be like", tone: "bg-tools-pink" },
+  { icon: Eye, label: "Mysteries", img: c_area51.url, topic: "What really happens inside Area 51", tone: "bg-tools-lilac" },
+  { icon: Coins, label: "Money", img: c_money.url, topic: "How compound interest quietly makes people rich", tone: "bg-accent" },
+  { icon: Plane, label: "Travel", img: c_tokyo.url, topic: "24 hours in Tokyo: the city that never stops", tone: "bg-tools-orange" },
+  { icon: Brain, label: "Wellbeing", img: c_sleep.url, topic: "Why your brain needs sleep more than food", tone: "bg-primary" },
 ];
 const SPANS = ["lg:col-span-4", "lg:col-span-2", "lg:col-span-2", "lg:col-span-2", "lg:col-span-2", "lg:col-span-6"];
+// Each idea card has its own layout: side photo, photo backdrop, top photo, etc.
+const IDEA_LAYOUT = ["flex-col sm:flex-row", "flex-col justify-end", "flex-col", "flex-col justify-end", "flex-col-reverse", "flex-col sm:flex-row-reverse"];
+const IDEA_IMG = ["h-48 sm:h-auto sm:w-1/2", "!absolute inset-0", "h-40 m-3 rounded-[1.25rem]", "!absolute inset-0", "h-40 m-3 rounded-[1.25rem] rounded-bl-[4rem]", "h-48 sm:h-auto sm:w-[45%]"];
 const MARQUEE = ["Ideas into documentaries", "Questions into explainers", "Stories into adventures", "Facts into must-watch videos", "Curiosity into channels"];
 const BARS = [40, 70, 55, 90, 35, 65, 80, 45, 60, 95, 50, 75, 30, 85, 55, 70, 40, 90, 60, 45, 80, 35, 65, 50];
 
@@ -114,14 +128,16 @@ export default function CreateHero({ onPick, current }: { onPick: (topic: string
         <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-primary">Everything included</p>
         <h2 id="whats-included" className="mt-2 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">Five parts. Zero effort.</h2>
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
-          {PIECES.map((p) => (
-            <div key={p.label} className={`group relative overflow-hidden rounded-[1.5rem] p-5 text-accent-foreground transition-transform duration-500 hover:-translate-y-1 ${p.tone}`}>
-              <p.icon aria-hidden className="absolute -right-4 -top-4 h-24 w-24 opacity-15 transition-transform duration-500 group-hover:rotate-12" strokeWidth={1.5} />
-              <span className="grid h-11 w-11 place-items-center rounded-full bg-background text-foreground"><p.icon className="h-5 w-5" /></span>
-              <p className="mt-8 font-display text-lg font-extrabold">{p.label}</p>
-              <p className="text-xs font-semibold opacity-80">{p.note}</p>
-            </div>
-          ))}
+          {PIECES.map((p, i) => {
+            const label = <><p className="font-display text-lg font-extrabold">{p.label}</p><p className="text-xs font-semibold opacity-80">{p.note}</p></>;
+            const img = (cls: string) => <img src={p.img} alt={p.label} loading="lazy" className={`object-cover transition-transform duration-700 group-hover:scale-105 ${cls}`} />;
+            const base = "group relative overflow-hidden text-accent-foreground transition-transform duration-500 hover:-translate-y-1";
+            if (i === 0) return <div key={p.label} className={`${base} flex min-h-[16rem] flex-col justify-end rounded-[1.5rem]`}>{img("absolute inset-0 h-full w-full")}<div className={`relative m-3 rounded-2xl p-4 ${p.tone}`}>{label}</div></div>;
+            if (i === 1) return <div key={p.label} className={`${base} flex flex-col rounded-[1.5rem] ${p.tone}`}><div className="overflow-hidden">{img("h-36 w-full")}</div><div className="p-4">{label}</div></div>;
+            if (i === 2) return <div key={p.label} className={`${base} flex flex-col items-center rounded-[1.5rem] p-5 text-center ${p.tone}`}><div className="h-28 w-28 overflow-hidden rounded-full border-4 border-background">{img("h-full w-full")}</div><div className="mt-4">{label}</div></div>;
+            if (i === 3) return <div key={p.label} className={`${base} flex flex-col rounded-[1.5rem] ${p.tone}`}><div className="p-4">{label}</div><div className="mx-3 mb-3 mt-auto overflow-hidden rounded-[1rem] rounded-tr-[3rem]">{img("h-36 w-full")}</div></div>;
+            return <div key={p.label} className={`${base} col-span-2 rounded-[1.5rem] bg-card p-3 sm:col-span-1`}><div className="rotate-[-3deg] overflow-hidden rounded-lg border-[6px] border-b-[28px] border-foreground transition-transform duration-500 group-hover:rotate-0">{img("h-36 w-full")}</div><div className={`mt-3 rounded-xl p-3 ${p.tone}`}>{label}</div></div>;
+          })}
         </div>
       </section>
 
@@ -138,16 +154,20 @@ export default function CreateHero({ onPick, current }: { onPick: (topic: string
             const on = current.trim() === idea.topic;
             return (
               <button key={idea.label} type="button" aria-pressed={on} onClick={() => onPick(idea.topic)}
-                className={`group relative flex min-h-[15rem] flex-col overflow-hidden rounded-[1.75rem] p-6 text-left text-accent-foreground transition-transform duration-500 hover:-translate-y-1 ${idea.tone} ${SPANS[n]} ${on ? "outline outline-4 outline-offset-4 outline-primary" : ""}`}>
-                <idea.icon aria-hidden className={`absolute opacity-15 transition-transform duration-700 group-hover:scale-110 group-hover:-rotate-6 ${n % 2 ? "-bottom-6 -right-6 h-44 w-44" : "-right-4 top-6 h-36 w-36"}`} strokeWidth={1.25} />
-                <span className="relative flex items-center gap-3">
-                  <span className="grid h-10 w-10 place-items-center rounded-full bg-background text-foreground"><idea.icon className="h-5 w-5" /></span>
-                  <span className="text-[11px] font-extrabold uppercase tracking-[0.2em]">{String(n + 1).padStart(2, "0")} · {idea.label}</span>
+                className={`group relative flex min-h-[17rem] overflow-hidden rounded-[1.75rem] text-left text-accent-foreground transition-transform duration-500 hover:-translate-y-1 ${idea.tone} ${SPANS[n]} ${IDEA_LAYOUT[n]} ${on ? "outline outline-4 outline-offset-4 outline-primary" : ""}`}>
+                <span className={`relative block shrink-0 overflow-hidden ${IDEA_IMG[n]}`}>
+                  <img src={idea.img} alt={idea.label} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
                 </span>
-                <span className={`relative mt-6 max-w-md font-display font-extrabold leading-[1.05] tracking-tight ${n === 0 || n === 5 ? "text-3xl" : "text-2xl"}`}>{idea.topic}</span>
-                <span className="relative mt-auto inline-flex w-fit items-center gap-2 rounded-full bg-background px-4 py-2 pt-2 text-xs font-extrabold text-foreground">
-                  {on ? "Selected" : "Use this idea"}
-                  <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                <span className={`relative flex flex-col p-6 ${n === 1 || n === 3 ? "m-3 mt-28 rounded-2xl p-5 " + idea.tone : "flex-1"}`}>
+                  <span className="flex items-center gap-3">
+                    <span className="grid h-10 w-10 place-items-center rounded-full bg-background text-foreground"><idea.icon className="h-5 w-5" /></span>
+                    <span className="text-[11px] font-extrabold uppercase tracking-[0.2em]">{String(n + 1).padStart(2, "0")} · {idea.label}</span>
+                  </span>
+                  <span className={`mt-5 max-w-md font-display font-extrabold leading-[1.05] tracking-tight ${n === 0 || n === 5 ? "text-3xl" : "text-2xl"}`}>{idea.topic}</span>
+                  <span className="mt-auto inline-flex w-fit items-center gap-2 rounded-full bg-background px-4 py-2 pt-2 [margin-top:max(1.25rem,auto)] text-xs font-extrabold text-foreground">
+                    {on ? "Selected" : "Use this idea"}
+                    <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  </span>
                 </span>
               </button>
             );
