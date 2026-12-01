@@ -11,20 +11,21 @@ const SCENES = [
   { img: island.url, kind: "Fantasy tale", title: "A world above the clouds", topic: "A floating island with waterfalls and a mysterious castle above the clouds", time: "1:00" },
 ];
 const PIECES = [
-  { icon: Wand2, label: "Script", note: "Written for you", tone: "text-accent" },
-  { icon: ImageIcon, label: "Scenes", note: "Picture by picture", tone: "text-tools-sky" },
-  { icon: Mic, label: "Narrator", note: "A voice you pick", tone: "text-tools-pink" },
-  { icon: Music, label: "Music", note: "Matched to the mood", tone: "text-tools-lilac" },
-  { icon: Captions, label: "Captions", note: "Words on screen", tone: "text-tools-orange" },
+  { icon: Wand2, label: "Script", note: "Written for you", tone: "bg-accent" },
+  { icon: ImageIcon, label: "Scenes", note: "Picture by picture", tone: "bg-tools-sky" },
+  { icon: Mic, label: "Narrator", note: "A voice you pick", tone: "bg-tools-pink" },
+  { icon: Music, label: "Music", note: "Matched to the mood", tone: "bg-tools-lilac" },
+  { icon: Captions, label: "Captions", note: "Words on screen", tone: "bg-tools-orange" },
 ];
 const IDEAS = [
-  { icon: Castle, label: "Lost worlds", topic: "The lost city of Atlantis: myth or memory?", tone: "text-tools-sky" },
-  { icon: Rocket, label: "Space", topic: "What daily life on a Mars colony in 2050 would be like", tone: "text-tools-pink" },
-  { icon: Eye, label: "Mysteries", topic: "What really happens inside Area 51", tone: "text-tools-lilac" },
-  { icon: Coins, label: "Money", topic: "How compound interest quietly makes people rich", tone: "text-accent" },
-  { icon: Plane, label: "Travel", topic: "24 hours in Tokyo: the city that never stops", tone: "text-tools-orange" },
-  { icon: Brain, label: "Wellbeing", topic: "Why your brain needs sleep more than food", tone: "text-tools-sky" },
+  { icon: Castle, label: "Lost worlds", topic: "The lost city of Atlantis: myth or memory?", tone: "bg-tools-sky" },
+  { icon: Rocket, label: "Space", topic: "What daily life on a Mars colony in 2050 would be like", tone: "bg-tools-pink" },
+  { icon: Eye, label: "Mysteries", topic: "What really happens inside Area 51", tone: "bg-tools-lilac" },
+  { icon: Coins, label: "Money", topic: "How compound interest quietly makes people rich", tone: "bg-accent" },
+  { icon: Plane, label: "Travel", topic: "24 hours in Tokyo: the city that never stops", tone: "bg-tools-orange" },
+  { icon: Brain, label: "Wellbeing", topic: "Why your brain needs sleep more than food", tone: "bg-primary" },
 ];
+const SPANS = ["lg:col-span-4", "lg:col-span-2", "lg:col-span-2", "lg:col-span-2", "lg:col-span-2", "lg:col-span-6"];
 const MARQUEE = ["Ideas into documentaries", "Questions into explainers", "Stories into adventures", "Facts into must-watch videos", "Curiosity into channels"];
 const BARS = [40, 70, 55, 90, 35, 65, 80, 45, 60, 95, 50, 75, 30, 85, 55, 70, 40, 90, 60, 45, 80, 35, 65, 50];
 
@@ -114,10 +115,11 @@ export default function CreateHero({ onPick, current }: { onPick: (topic: string
         <h2 id="whats-included" className="mt-2 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">Five parts. Zero effort.</h2>
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
           {PIECES.map((p) => (
-            <div key={p.label} className="group rounded-[1.5rem] border border-border bg-card p-5 transition-all duration-500 hover:-translate-y-1 hover:border-foreground/30">
-              <span className={`grid h-11 w-11 place-items-center rounded-xl border border-border bg-background transition-transform duration-300 group-hover:-rotate-6 ${p.tone}`}><p.icon className="h-5 w-5" /></span>
-              <p className="mt-4 font-display font-bold">{p.label}</p>
-              <p className="text-xs text-muted-foreground">{p.note}</p>
+            <div key={p.label} className={`group relative overflow-hidden rounded-[1.5rem] p-5 text-accent-foreground transition-transform duration-500 hover:-translate-y-1 ${p.tone}`}>
+              <p.icon aria-hidden className="absolute -right-4 -top-4 h-24 w-24 opacity-15 transition-transform duration-500 group-hover:rotate-12" strokeWidth={1.5} />
+              <span className="grid h-11 w-11 place-items-center rounded-full bg-background text-foreground"><p.icon className="h-5 w-5" /></span>
+              <p className="mt-8 font-display text-lg font-extrabold">{p.label}</p>
+              <p className="text-xs font-semibold opacity-80">{p.note}</p>
             </div>
           ))}
         </div>
@@ -131,21 +133,21 @@ export default function CreateHero({ onPick, current }: { onPick: (topic: string
           </div>
           <p className="max-w-sm text-sm text-muted-foreground">Tap any idea to drop it straight into your video.</p>
         </div>
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
           {IDEAS.map((idea, n) => {
             const on = current.trim() === idea.topic;
             return (
               <button key={idea.label} type="button" aria-pressed={on} onClick={() => onPick(idea.topic)}
-                className={`group flex min-h-[11rem] flex-col rounded-[1.5rem] border bg-card p-5 text-left transition-all duration-500 hover:-translate-y-1 hover:border-foreground/30 ${on ? "border-primary" : "border-border"}`}>
-                <span className="flex items-center justify-between">
-                  <span className={`grid h-11 w-11 place-items-center rounded-xl border border-border bg-background transition-transform duration-300 group-hover:-rotate-6 ${idea.tone}`}><idea.icon className="h-5 w-5" /></span>
-                  <span className="text-[10px] font-bold tabular-nums tracking-[0.2em] text-muted-foreground">{String(n + 1).padStart(2, "0")}</span>
+                className={`group relative flex min-h-[15rem] flex-col overflow-hidden rounded-[1.75rem] p-6 text-left text-accent-foreground transition-transform duration-500 hover:-translate-y-1 ${idea.tone} ${SPANS[n]} ${on ? "outline outline-4 outline-offset-4 outline-primary" : ""}`}>
+                <idea.icon aria-hidden className={`absolute opacity-15 transition-transform duration-700 group-hover:scale-110 group-hover:-rotate-6 ${n % 2 ? "-bottom-6 -right-6 h-44 w-44" : "-right-4 top-6 h-36 w-36"}`} strokeWidth={1.25} />
+                <span className="relative flex items-center gap-3">
+                  <span className="grid h-10 w-10 place-items-center rounded-full bg-background text-foreground"><idea.icon className="h-5 w-5" /></span>
+                  <span className="text-[11px] font-extrabold uppercase tracking-[0.2em]">{String(n + 1).padStart(2, "0")} · {idea.label}</span>
                 </span>
-                <span className={`mt-5 text-[10px] font-extrabold uppercase tracking-[0.2em] ${idea.tone}`}>{idea.label}</span>
-                <span className="mt-1.5 font-display text-base font-bold leading-snug">{idea.topic}</span>
-                <span className="mt-auto inline-flex items-center gap-2 pt-4 text-xs font-extrabold">
+                <span className={`relative mt-6 max-w-md font-display font-extrabold leading-[1.05] tracking-tight ${n === 0 || n === 5 ? "text-3xl" : "text-2xl"}`}>{idea.topic}</span>
+                <span className="relative mt-auto inline-flex w-fit items-center gap-2 rounded-full bg-background px-4 py-2 pt-2 text-xs font-extrabold text-foreground">
                   {on ? "Selected" : "Use this idea"}
-                  <span className={`grid h-7 w-7 place-items-center rounded-full transition-transform duration-300 group-hover:translate-x-1 group-hover:-rotate-12 ${on ? "bg-primary text-primary-foreground" : "bg-foreground text-background"}`}><ArrowUpRight className="h-3.5 w-3.5" /></span>
+                  <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </span>
               </button>
             );
