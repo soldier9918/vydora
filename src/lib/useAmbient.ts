@@ -10,8 +10,22 @@ export type MySound = { id: string; name: string; audio_path: string; duration_s
 export async function soundUrls(paths: string[]) {
   const map: Record<string, string> = {};
   if (!paths.length) return map;
-  const { data } = await supabase.storage.from("ambient-sounds").createSignedUrls(paths, 3600);
-  (data ?? []).forEach((d) => { if (d.path && d.signedUrl) map[d.path] = d.signedUrl; });
+  const own = paths.filter((p) => !p.startsWith("library/"));
+  const lib = paths.filter((p) => p.startsWith("library/"));
+  if (own.length) {
+    const { data } = await supabase.storage.from("ambient-sounds").createSignedUrls(own, 3600);
+    (data ?? []).forEach((d) => { if (d.path && d.signedUrl) map[d.path] = d.signedUrl; });
+  }
+  if (lib.length) {
+    // Admins can read library files directly; everyone else gets links to published sounds from the server.
+    const { data: direct } = await supabase.storage.from("ambient-sounds").createSignedUrls(lib, 3600);
+    (direct ?? []).forEach((d) => { if (d.path && d.signedUrl) map[d.path] = d.signedUrl; });
+    const rest = lib.filter((p) => !map[p]);
+    if (rest.length) {
+      const { data } = await supabase.functions.invoke("ambient-library-url", { body: { paths: rest } });
+      Object.assign(map, (data?.urls ?? {}) as Record<string, string>);
+    }
+  }
   return map;
 }
 

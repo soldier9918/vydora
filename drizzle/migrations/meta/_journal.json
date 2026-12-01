@@ -547,6 +547,13 @@
       "when": 1796133483535,
       "tag": "0077_ambient_sound_studio",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1796134234620,
+      "tag": "0078_ambient_tighten_access",
+      "breakpoints": true
     }
   ]
 }
