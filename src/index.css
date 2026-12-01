@@ -28,6 +28,11 @@
     --accent-foreground: 352 8% 6%;
     --star: 42 95% 58%;
 
+    --tools-sky: 193 92% 55%;
+    --tools-orange: 23 96% 58%;
+    --tools-pink: 326 88% 62%;
+    --tools-lilac: 270 82% 70%;
+
     --destructive: 0 75% 55%;
     --destructive-foreground: 350 30% 96%;
 
@@ -90,8 +95,23 @@
     -webkit-mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
     mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
   }
+  .tools-hero-grid {
+    background-image:
+      linear-gradient(hsl(var(--foreground) / 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, hsl(var(--foreground) / 0.035) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+  @keyframes tools-wave {
+    0%, 100% { transform: scaleY(0.45); opacity: 0.65; }
+    50% { transform: scaleY(1); opacity: 1; }
+  }
+  .tools-wave-bar {
+    transform-origin: center;
+    animation: tools-wave 900ms ease-in-out infinite alternate;
+  }
   @media (prefers-reduced-motion: reduce) {
-    .marquee-track { animation: none; }
+    .marquee-track,
+    .tools-wave-bar { animation: none; }
   }
 }
 

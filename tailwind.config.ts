@@ -44,6 +44,12 @@ export default {
           foreground: "hsl(var(--accent-foreground))",
         },
         star: "hsl(var(--star))",
+        tools: {
+          sky: "hsl(var(--tools-sky))",
+          orange: "hsl(var(--tools-orange))",
+          pink: "hsl(var(--tools-pink))",
+          lilac: "hsl(var(--tools-lilac))",
+        },
         popover: {
           DEFAULT: "hsl(var(--popover))",
           foreground: "hsl(var(--popover-foreground))",
