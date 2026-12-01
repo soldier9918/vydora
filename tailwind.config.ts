@@ -54,6 +54,7 @@ export default {
           DEFAULT: "hsl(var(--blackfriday) / <alpha-value>)",
           foreground: "hsl(var(--blackfriday-foreground) / <alpha-value>)",
         },
+        dream: "hsl(var(--dream) / <alpha-value>)",
         popover: {
           DEFAULT: "hsl(var(--popover))",
           foreground: "hsl(var(--popover-foreground))",

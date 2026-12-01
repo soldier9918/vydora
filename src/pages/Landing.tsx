@@ -4,7 +4,8 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import { useAuth } from "@/hooks/useAuth";
 import BlackFridayHero from "@/components/BlackFridayHero";
-import { BLACK_FRIDAY_HERO, INITIAL_HERO, heroDuration, nextHero } from "@/lib/heroRotation";
+import { BLACK_FRIDAY_HERO, DREAM_HERO, INITIAL_HERO, heroDuration, nextHero } from "@/lib/heroRotation";
+import VydoraDreamHero from "@/components/VydoraDreamHero";
 import HeroBackground from "@/components/HeroBackground";
 import HeroReel from "@/components/HeroReel";
 import HeroDotLogo from "@/components/HeroDotLogo";
@@ -84,6 +85,8 @@ export default function Landing() {
       <main>
         {deal ? (
           <BlackFridayHero cta={cta} onWatchSample={() => setSample(HERO_SAMPLE)} />
+        ) : mode === DREAM_HERO ? (
+          <VydoraDreamHero cta={cta} onWatchSample={() => setSample(HERO_SAMPLE)} />
         ) : (
           <section className="bf-swap relative overflow-hidden">
             <div className="absolute inset-0 bg-glow" />
