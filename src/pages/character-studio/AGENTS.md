@@ -1,0 +1,1 @@
+- Character Studio: `characters`/`character_projects` (owner RLS), art in `video-assets/<uid>/characters/`; Generate composites original art in-browser into a normal `videos`+`video_scenes` video (voiceovers/animate via existing paid functions). Why: exact art, one pipeline.

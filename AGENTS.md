@@ -40,4 +40,3 @@
 - Public /create saves visitor drafts in sessionStorage through signup; AI still requires authenticated payment eligibility. Why: ideas survive login without exposing paid generation.
 - Starter top-up examples derive video counts from estimateCredits. Why: marketing estimates stay consistent with charges.
 - Public samples: 20 Seconds CDN clips + "Made by Vydora" card. Why: light previews, no private media.
-- Character Studio: `characters`/`character_projects` (owner RLS), art in `video-assets/<uid>/characters/`; Generate composites original art in-browser into a normal `videos`+`video_scenes` video (voiceovers/animate via existing paid functions). Why: exact art, one pipeline.
