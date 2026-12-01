@@ -192,9 +192,9 @@
     border-radius: 0;
     border: 0;
     border-top: 2px solid hsl(var(--accent));
-    background: linear-gradient(120deg, hsl(var(--accent) / .06), transparent 65%);
+    background: hsl(var(--background));
   }
-  .billing-page #subscriptions { border-color: hsl(var(--tools-pink)); background: linear-gradient(120deg, hsl(var(--tools-pink) / .07), transparent 65%); }
+  .billing-page #subscriptions { border-color: hsl(var(--tools-pink)); background: hsl(var(--background)); }
   .billing-page #subscriptions .border-primary { border-color: hsl(var(--accent)); box-shadow: none; }
   .billing-page #subscriptions .create-rainbow,
   .billing-page #top-ups .create-rainbow { background: hsl(var(--accent)); color: hsl(var(--accent-foreground)); animation: none; }

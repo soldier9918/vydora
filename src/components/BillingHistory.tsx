@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ChevronDown, ReceiptText, Wallet, Activity } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Coins, ReceiptText, Wallet, Activity } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import InvoiceTable from "@/components/InvoiceTable";
 import { REASON_LABEL, used30d, useAccount } from "@/lib/account";
 import { gbp, gbpValueOf } from "@/lib/topups";
@@ -24,25 +25,28 @@ export default function BillingHistory({ part = "history" }: { part?: "summary" 
   return (
     <section id={part === "summary" ? "current-billing" : "billing-history"} className="billing-section mt-8 scroll-mt-24">
       {part === "summary" ? <>
-      <h2 className="flex items-center gap-2 text-2xl font-bold"><Wallet className="h-6 w-6 text-primary" />Current billing</h2>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h2 className="flex items-center gap-3 text-2xl font-bold tracking-normal"><Wallet className="h-6 w-6 text-accent" />Current billing</h2>
+        <Button asChild variant="outline" className="border-accent text-accent hover:bg-accent hover:text-accent-foreground"><a href="#top-ups">Add credits <ArrowUpRight /></a></Button>
+      </div>
       <dl className="mt-6 grid gap-4 sm:grid-cols-2">
-        <div className="relative overflow-hidden rounded-2xl border border-primary/40 bg-primary/10 p-5">
-          <div aria-hidden className="absolute -right-10 -top-10 h-28 w-28 rounded-full bg-primary/25 blur-2xl" />
-          <dt className="relative flex items-center gap-2 text-sm font-semibold text-muted-foreground"><Wallet className="h-4 w-4 text-primary" />Credits remaining</dt>
-          <dd className="relative mt-2 font-display text-4xl font-extrabold text-primary tabular-nums">{acct ? acct.balance : "—"}</dd>
-          <dd className="relative mt-2 text-xs text-muted-foreground">Credits on your account · no automatic free-credit renewal</dd>
+        <div className="relative flex min-h-64 flex-col overflow-hidden rounded-lg bg-accent p-6 text-accent-foreground sm:p-7">
+          <Coins aria-hidden="true" className="pointer-events-none absolute right-6 top-16 h-20 w-20 rotate-[-12deg]" strokeWidth={1} />
+          <dt className="flex items-center gap-2 text-sm font-bold"><Wallet className="h-5 w-5" />Credits remaining</dt>
+          <dd className="relative mt-7 max-w-[70%] break-all font-display text-6xl font-extrabold tabular-nums leading-none tracking-normal">{acct ? acct.balance : "—"}</dd>
+          <dd className="mt-6 border-t border-accent-foreground/30 pt-4 text-xs font-semibold leading-relaxed">Credits on your account · no automatic free-credit renewal</dd>
         </div>
-        <div className="relative overflow-hidden rounded-2xl border border-border bg-background p-5">
-          <div aria-hidden className="absolute -right-10 -top-10 h-28 w-28 rounded-full bg-tools-sky/20 blur-2xl" />
-          <dt className="relative flex items-center gap-2 text-sm font-semibold text-muted-foreground"><Activity className="h-4 w-4 text-tools-sky" />Credits used · Last 30 days</dt>
-          <dd className="relative mt-2 font-display text-4xl font-extrabold tabular-nums">{acct ? used30d(acct.ledger) : "—"}</dd>
-          <dd className="relative mt-2 text-xs text-muted-foreground">Credits spent in the last 30 days · ≈ {gbp(spentGBP)} at £1 = 25 credits</dd>
+        <div className="relative flex min-h-64 flex-col overflow-hidden rounded-lg bg-tools-sky p-6 text-accent-foreground sm:p-7">
+          <Activity aria-hidden="true" className="pointer-events-none absolute right-6 top-16 h-20 w-20" strokeWidth={1} />
+          <dt className="flex items-center gap-2 text-sm font-bold"><Activity className="h-5 w-5" />Credits used · Last 30 days</dt>
+          <dd className="relative mt-7 max-w-[70%] break-all font-display text-6xl font-extrabold tabular-nums leading-none tracking-normal">{acct ? used30d(acct.ledger) : "—"}</dd>
+          <dd className="mt-6 border-t border-accent-foreground/30 pt-4 text-xs font-semibold leading-relaxed">Credits spent in the last 30 days · ≈ {gbp(spentGBP)} at £1 = 25 credits</dd>
         </div>
       </dl>
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="mt-7 flex w-full items-center justify-between rounded-xl border border-border bg-background px-4 py-3 text-left text-lg font-bold transition-colors hover:border-primary/50">
-        <span>Usage · Last 30 days <span className="text-sm font-normal text-muted-foreground">({recent.length}) · {gbp(spentGBP)} spent</span></span>
-        <ChevronDown className={`h-5 w-5 transition-transform ${open ? "rotate-180" : ""}`} />
-      </button>
+      <Button variant="outline" type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="mt-5 flex h-auto w-full items-center justify-between gap-4 whitespace-normal rounded-lg border-tools-lilac bg-secondary px-5 py-4 text-left hover:bg-secondary hover:text-foreground">
+        <span className="flex items-center gap-3"><ReceiptText className="h-5 w-5 shrink-0 text-tools-lilac" /><span className="text-base font-bold">Usage · Last 30 days <span className="mt-1 block text-xs font-normal text-muted-foreground">{recent.length} entries · {gbp(spentGBP)} spent</span></span></span>
+        <ChevronDown className={`h-5 w-5 shrink-0 text-tools-lilac transition-transform ${open ? "rotate-180" : ""}`} />
+      </Button>
       {open && <div className="mt-3 overflow-x-auto rounded-lg border border-border">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-border bg-card text-muted-foreground">
