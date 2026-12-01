@@ -93,3 +93,12 @@
 - [x] Source eight CC0 ambient recordings and retain licence provenance.
 - [x] Add eight playable starter MP3s alongside the existing managed library without changing private uploads.
 - [x] Verify all eight real audio previews, two-track mixing, saving and reopening on desktop/mobile; 9 tests pass and build OK.
+
+# Selected security fixes (1 December)
+- [x] Enforce character-project mutability on all writes.
+- [x] Enforce Creator 22-scene cap atomically for direct scene writes.
+- [x] Revalidate managed library audio on each fetch without reusable storage links.
+- [x] Require second-factor verification for customer-data admin reports.
+- [x] Test the four fixes, verify deployment and update only selected findings.
+
+Validation: real disposable-account character write denial, atomic 22-scene cap and password-only report denial passed; audio withdrawal handler tests and desktop/mobile preview passed. Verified-admin positive test and real managed-library playback remain unverified because disposable authenticator enrolment returned a service error and the managed library is empty. No existing payments or credits changed. Old issued audio links can remain valid until their prior one-hour expiry; already downloaded audio cannot be recalled. Only the four selected findings were marked fixed.

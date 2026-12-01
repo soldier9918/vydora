@@ -1,1 +1,2 @@
 - Character Studio: `characters`/`character_projects` (owner RLS), art in `video-assets/<uid>/characters/`; Generate composites original art in-browser into a normal `videos`+`video_scenes` video (voiceovers/animate via existing paid functions). Why: exact art, one pipeline.
+- Character-project writes require owner identity and can_mutate_project on the database. Why: accounts with exhausted Free credits stay read-only even through direct requests.

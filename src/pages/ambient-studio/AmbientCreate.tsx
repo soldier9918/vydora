@@ -21,7 +21,7 @@ import { AMBIENT_CATEGORIES, AUDIO_MODES, BACKGROUND_PRESETS, DEFAULT_SETTINGS, 
   type AudioMode, type Background, type BackgroundPreset, type Track } from "@/lib/ambient";
 import { drawPresetStill, runAmbient, type AspectRatio } from "@/lib/ambientRender";
 import { MUSIC_MOODS } from "@/lib/music";
-import { soundUrls, useLibrarySounds, useMySounds } from "@/lib/useAmbient";
+import { soundUrls, releaseSoundUrls, useLibrarySounds, useMySounds } from "@/lib/useAmbient";
 import { signedUrls } from "@/lib/videoApi";
 import { cn } from "@/lib/utils";
 
@@ -54,7 +54,8 @@ export default function AmbientCreate() {
   const runner = useRef<{ stop: () => void } | null>(null);
 
   const project = useQuery({ queryKey: ["ambient-project", projectId], enabled: !!projectId && !!user, queryFn: async () => {
-    const { data, error } = await supabase.from("ambient_projects").select("*").eq("id", projectId!).maybeSingle();
+    if (!projectId) return null;
+    const { data, error } = await supabase.from("ambient_projects").select("*").eq("id", projectId).maybeSingle();
     if (error) throw error; return data;
   } });
   useEffect(() => {
@@ -107,7 +108,7 @@ export default function AmbientCreate() {
     const paths = [...tracks.map((t) => t.path), ...(narration && layers.narration ? [narration.audio_path] : [])];
     const map = await soundUrls(paths);
     const missing = tracks.find((t) => !map[t.path]);
-    if (missing) throw new Error(`"${missing.name}" is no longer available. Remove it to continue.`);
+    if (missing) { releaseSoundUrls(map); throw new Error(`"${missing.name}" is no longer available. Remove it to continue.`); }
     return map;
   };
 
@@ -117,11 +118,15 @@ export default function AmbientCreate() {
     if (layers.narration && !narration) return toast.error("Choose your narration recording");
     if (background.kind !== "preset" && !bgUrl.data) return toast.error("Background is still loading");
     setBusy(record ? "render" : "preview"); setProgress(0);
+    let map: Record<string, string> = {};
     try {
-      const map = await urlsFor();
+      map = await urlsFor();
+      const renderBackground = background.kind === "preset" ? { kind: "preset" as const, preset: background.preset }
+        : bgUrl.data ? { kind: background.kind, url: bgUrl.data } : null;
+      if (!renderBackground) throw new Error("Background is still loading");
       const r = await runAmbient({ canvas: canvasRef.current, aspect, seconds: record ? seconds : Math.min(seconds, 60), mode, record,
         tracks: tracks.map((t) => ({ ...t, url: map[t.path] })),
-        background: background.kind === "preset" ? { kind: "preset", preset: background.preset } : { kind: background.kind, url: bgUrl.data! },
+        background: renderBackground,
         music: { mood: extras.musicMood, volume: extras.musicVolume },
         narration: narration && layers.narration ? { url: map[narration.audio_path], volume: extras.narrationVolume, offset: extras.narrationOffset } : null,
         onProgress: setProgress });
@@ -134,7 +139,7 @@ export default function AmbientCreate() {
         toast.success("Your video has downloaded");
       }
     } catch (e) { toast.error((e as Error).message || "Something went wrong"); }
-    finally { runner.current = null; setBusy(""); }
+    finally { releaseSoundUrls(map); runner.current = null; setBusy(""); }
   };
   const stop = () => runner.current?.stop();
 
