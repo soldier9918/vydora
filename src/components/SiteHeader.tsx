@@ -116,7 +116,7 @@ export default function SiteHeader() {
               <Button variant="ghost" asChild className={`${navBtn} ${on("/from-url")}`}><Link to="/from-url" aria-current={on("/from-url") ? "page" : undefined}>Article to video</Link></Button>
               <Button variant="ghost" asChild className={`${navBtn} ${on("/series")}`}><Link to="/series" aria-current={on("/series") ? "page" : undefined}>Series</Link></Button>
               <Button variant="ghost" asChild className={`${navBtn} ${on("/ads")}`}><Link to="/ads" aria-current={on("/ads") ? "page" : undefined}>Product Ads</Link></Button>
-              <Button variant="ghost" asChild className={`${navBtn} ${studiosActive ? "text-primary" : ""}`}><Link to="/all" aria-current={studiosActive ? "page" : undefined}>All</Link></Button>
+              <Button variant="ghost" asChild className={`${navBtn} ${studiosActive ? "text-primary" : ""}`}><Link to="/all" aria-current={studiosActive ? "page" : undefined}>All tools</Link></Button>
               <Button variant="ghost" asChild className={`${navBtn} ${on("/dashboard")}`}><Link to="/dashboard" aria-current={on("/dashboard") ? "page" : undefined}>My videos</Link></Button>
               <NavDropdown label="Pricing" active={pricingActive} items={PRICING_ITEMS} />
               <div className={`${balancePill} pr-1 ${low ? "border-primary/60 text-primary" : ""}`}>
