@@ -61,6 +61,11 @@
 - [x] Reuse all top-ups with the smallest sufficient default; preserve account-scoped settings, edited outline and completed episode IDs across safe Series checkout return, without auto-generation.
 - [x] Verify desktop/mobile with simulated unpaid/confirmed accounts and Stripe returns; all 478 tests pass, existing payment awards and backend AI guards remain unchanged. No real charges, credit changes or AI spend.
 
+# Product Ads payment prompt
+- [x] Remove upfront credit warnings only on /ads, keep estimates visible and Generate clickable, and check fresh payment eligibility plus sufficient credits on click.
+- [x] Reuse all existing top-ups and the smallest sufficient default, with safe Product Ads checkout return; preserve account-scoped product details, settings and local photo files before leaving.
+- [x] Verify desktop/mobile checkout cancellation and simulated confirmed payment, including identical restored photo bytes and no automatic generation; 494 tests pass. No real charges, credit changes or AI spend; backend payment gates, prices and awards unchanged.
+
 # Conversion analytics
 - [x] Add isolated event, attribution and payment analytics with admin-only reporting and historical reconstruction: 87 registrations and 9 ledger-proven payment rows, unknown historical money left unknown.
 - [x] Instrument consented pricing and purchase actions; observe existing Stripe checkout/webhook without changing awards.

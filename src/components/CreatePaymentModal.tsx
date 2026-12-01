@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { CreditCard, Loader2, ShieldCheck, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -13,9 +13,10 @@ import { journeyContext, recordJourney } from "@/lib/conversionTracking";
 import { supabase } from "@/integrations/supabase/client";
 
 export default function CreatePaymentModal({ balance, required, onClose, saveDraft, returnPath = "/create" }: {
-  balance: number; required: number; onClose: () => void; saveDraft: () => boolean;
-  returnPath?: "/create" | "/series";
+  balance: number; required: number; onClose: () => void; saveDraft: () => boolean | Promise<boolean>;
+  returnPath?: "/create" | "/series" | "/ads";
 }) {
+  const navigate = useNavigate();
   const recommended = recommendedCreateTopup(balance, required);
   const isPreset = TOP_UP_AMOUNTS.some((amount) => String(amount) === recommended);
   const [selected, setSelected] = useState(isPreset ? recommended : "custom");
@@ -27,9 +28,9 @@ export default function CreatePaymentModal({ balance, required, onClose, saveDra
 
   const pay = async () => {
     if (!purchase.success || purchase.data > 10000 || !enough || paying) return;
-    if (!saveDraft()) return;
     setPaying(true);
     try {
+      if (!await saveDraft()) { setPaying(false); return; }
       const amount = Math.round(purchase.data * 100);
       void recordJourney("topup_button_clicked", "topup", amount);
       window.__lovableEvents?.track?.("project.topup_button_clicked", { product: "topup", amount_pence: amount });
@@ -48,11 +49,11 @@ export default function CreatePaymentModal({ balance, required, onClose, saveDra
     <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg border-primary/30 sm:max-w-xl">
       <DialogHeader className="text-left">
         <Wallet className="mb-2 h-7 w-7 text-primary" aria-hidden="true" />
-        <DialogTitle className="pr-6 font-display text-2xl tracking-normal">{returnPath === "/series" ? "Continue with your series" : "Your video is ready to create"}</DialogTitle>
-        <DialogDescription>{returnPath === "/series" ? "Top up from £5 or choose a subscription to plan and create your series." : "Top up from £5 or choose a subscription to generate your video."}</DialogDescription>
+        <DialogTitle className="pr-6 font-display text-2xl tracking-normal">{returnPath === "/ads" ? "Your product ad is ready to create" : returnPath === "/series" ? "Continue with your series" : "Your video is ready to create"}</DialogTitle>
+        <DialogDescription>{returnPath === "/ads" ? "Top up from £5 or choose a subscription to generate your product ad." : returnPath === "/series" ? "Top up from £5 or choose a subscription to plan and create your series." : "Top up from £5 or choose a subscription to generate your video."}</DialogDescription>
       </DialogHeader>
       <dl className="grid grid-cols-3 gap-2 border-y border-border py-4 text-center">
-        {[["Current balance", balance], [returnPath === "/series" ? "Credits required" : "Video requires", required], ["Additional needed", needed]].map(([label, value]) =>
+        {[["Current balance", balance], [returnPath === "/ads" ? "Ad requires" : returnPath === "/series" ? "Credits required" : "Video requires", required], ["Additional needed", needed]].map(([label, value]) =>
           <div key={label}><dt className="min-h-10 text-xs text-muted-foreground">{label}</dt><dd className="font-display text-2xl font-bold">{value}<span className="mt-1 block font-sans text-xs font-normal text-muted-foreground">credits</span></dd></div>)}
       </dl>
       <div className="space-y-3">
@@ -76,7 +77,14 @@ export default function CreatePaymentModal({ balance, required, onClose, saveDra
         {paying ? <Loader2 className="h-4 w-4 animate-spin" /> : <CreditCard className="h-4 w-4" />}{paying ? "Opening checkout…" : `Top up ${purchase.success ? gbp(purchase.data) : ""}`}
       </Button>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Button variant="link" className="h-auto whitespace-normal px-0" asChild><Link to="/billing#subscriptions" onClick={(event) => { if (!saveDraft()) event.preventDefault(); }}>View subscription plans</Link></Button>
+        <Button variant="link" className="h-auto whitespace-normal px-0" asChild><Link to="/billing#subscriptions" onClick={async (event) => {
+          event.preventDefault();
+          if (paying) return;
+          setPaying(true);
+          try { if (await saveDraft()) navigate("/billing#subscriptions"); }
+          catch { toast.error("Couldn't save your prepared draft. Please try again."); }
+          finally { setPaying(false); }
+        }}>View subscription plans</Link></Button>
         <Button variant="ghost" disabled={paying} onClick={onClose}>Not Now</Button>
       </div>
       <p className="flex items-center justify-center gap-2 text-xs text-muted-foreground"><ShieldCheck className="h-4 w-4 shrink-0" />Secure payment with Stripe · No automatic generation</p>

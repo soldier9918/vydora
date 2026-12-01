@@ -126,4 +126,16 @@ describe("real payment handlers with simulated Stripe confirmations", () => {
     }));
     expect(state.grants).toHaveLength(0);
   });
+  it("Product Ads checkout preserves pricing and awards no credits before verified payment", async () => {
+    if (!checkout) throw Error("Missing checkout handler");
+    const response = await checkout(new Request("https://example.com", { method: "POST", body: JSON.stringify({ amount_gbp: 20, return_path: "/ads" }) }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ credits: 500 });
+    expect(state.checkout).toHaveBeenCalledWith(expect.objectContaining({
+      mode: "payment", success_url: "https://example.com/ads?checkout=success", cancel_url: "https://example.com/ads?checkout=cancelled",
+      metadata: expect.objectContaining({ credits: "500" }),
+      line_items: [expect.objectContaining({ price_data: expect.objectContaining({ unit_amount: 2000, currency: "gbp" }) })],
+    }));
+    expect(state.grants).toHaveLength(0);
+  });
 });

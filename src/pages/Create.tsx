@@ -1,6 +1,6 @@
 import { SCENE_COUNTS } from "@/lib/sceneCount";
 import { AUTOPILOT_MAX_SECONDS } from "@/lib/autopilot";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Sparkles, Link2, Play, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -24,6 +24,7 @@ import { estimateCredits, websiteScenes, CREDIT_COSTS } from "@/lib/credits";
 import { aiFailureMessage } from "@/lib/aiStatus";
 import { useAuth } from "@/hooks/useAuth";
 import { clearCreateDraft, readCreateDraft, saveCreateDraft } from "@/lib/createDraft";
+import { clearAdDraft, readAdDraft, readAdPhotos, saveAdDraft, saveAdPhotos } from "@/lib/adDraft";
 import { useAccount } from "@/lib/account";
 import CreditsRequired from "@/components/CreditsRequired";
 import CreatePaymentModal from "@/components/CreatePaymentModal";
@@ -33,8 +34,8 @@ import { lengthPlanLabel, LENGTH_PLAN_SUMMARY } from "@/lib/tiers";
 import { VIDEO_LENGTHS, formatSeconds, isLengthAllowed, secondsPerScene, minScenesForSeconds, maxScenesForSeconds } from "@/lib/durations";
 
 export type PlanSettings = Record<string, string | boolean>;
-const initialSettings = (): PlanSettings => {
-  const saved = window.location.pathname === "/create" ? readCreateDraft()?.settings ?? {} : {};
+const initialSettings = (adSettings?: PlanSettings): PlanSettings => {
+  const saved = window.location.pathname === "/create" ? readCreateDraft()?.settings ?? {} : adSettings ?? {};
   try { return { ...saved, ...JSON.parse(new URLSearchParams(window.location.search).get("settings") || "{}") }; }
   catch { return saved; }
 };
@@ -50,10 +51,13 @@ const AD_IMG_TYPES = ["image/png", "image/jpeg", "image/webp"];
 export default function Create({ fromUrl = false, adMode = false, onPlan, planExtra }: { fromUrl?: boolean; adMode?: boolean; onPlan?: (topic: string, settings: PlanSettings) => Promise<boolean>; planExtra?: ReactNode }) {
   const navigate = useNavigate();
   const createPage = window.location.pathname === "/create" && !fromUrl && !adMode && !onPlan;
+  const adsPage = window.location.pathname === "/ads" && adMode && !fromUrl && !onPlan;
+  const deferredPayment = createPage || adsPage;
   const { user, loading: authLoading } = useAuth();
-  const [init] = useState(initialSettings);
+  const [adDraft] = useState(() => adsPage ? readAdDraft(user?.id) : null);
+  const [init] = useState(() => initialSettings(adDraft?.settings));
   const g = (k: string, d: string) => (typeof init[k] === "string" ? (init[k] as string) : d);
-  const [topic, setTopic] = useState(() => new URLSearchParams(window.location.search).get("idea") ?? (window.location.pathname === "/create" ? readCreateDraft()?.topic ?? "" : ""));
+  const [topic, setTopic] = useState(() => new URLSearchParams(window.location.search).get("idea") ?? (window.location.pathname === "/create" ? readCreateDraft()?.topic ?? "" : adDraft?.topic ?? ""));
   const [style, setStyle] = useState<string>(g("style", "Cinematic"));
   const [voice, setVoice] = useState<string>(g("voice", "Kore"));
   const [tone, setTone] = useState<string>(g("tone", "engaging"));
@@ -65,6 +69,7 @@ export default function Create({ fromUrl = false, adMode = false, onPlan, planEx
   const [length, setLength] = useState(g("length", adMode ? "300" : "60"));
   const { data: account, refetch: refreshAccount } = useAccount();
   const [paymentOpen, setPaymentOpen] = useState(false);
+  const [paymentBalance, setPaymentBalance] = useState(0);
   const [checking, setChecking] = useState(false);
   const pro = account?.pro ?? false;
   const tier = account?.tier ?? "free";
@@ -81,15 +86,19 @@ export default function Create({ fromUrl = false, adMode = false, onPlan, planEx
   }, [adMode, account, tier]);
   const lengthOk = isLengthAllowed(Number(length), Number(scenes));
   const [useFacts, setUseFacts] = useState(init.useFacts === true);
-  const [url, setUrl] = useState("");
+  const [url, setUrl] = useState(adsPage ? g("url", "") : "");
   const [template, setTemplate] = useState<string | null>(g("template", "") || null);
   const [accent, setAccent] = useState(g("accent", "none"));
   const [speed, setSpeed] = useState(g("speed", "1"));
   const [busy, setBusy] = useState(false);
-  const [framework, setFramework] = useState("problem-solution");
-  const [cta, setCta] = useState("");
+  const [framework, setFramework] = useState(adsPage ? g("framework", "problem-solution") : "problem-solution");
+  const [cta, setCta] = useState(adsPage ? g("cta", "") : "");
   const [adImages, setAdImages] = useState<File[]>([]);
-  const [webVisuals, setWebVisuals] = useState<"auto" | "manual">("manual");
+  const [photosReady, setPhotosReady] = useState(!adsPage);
+  const [photoError, setPhotoError] = useState(false);
+  const [webVisuals, setWebVisuals] = useState<"auto" | "manual">(adsPage && g("webVisuals", "manual") === "auto" ? "auto" : "manual");
+  const adImageUrls = useMemo(() => adImages.map((file) => URL.createObjectURL(file)), [adImages]);
+  useEffect(() => () => adImageUrls.forEach((url) => URL.revokeObjectURL(url)), [adImageUrls]);
   const autoWeb = adMode && !!url.trim() && webVisuals === "auto";
   const addAdImages = (files: FileList | null) => {
     const ok = Array.from(files ?? []).filter((f) => {
@@ -98,31 +107,53 @@ export default function Create({ fromUrl = false, adMode = false, onPlan, planEx
       return true;
     });
     setAdImages((cur) => [...cur, ...ok].slice(0, Number(scenes)));
+    if (ok.length) setPhotoError(false);
   };
   const [suggesting, setSuggesting] = useState(false);
 
-  const savePreparedDraft = () => {
-    const saved = saveCreateDraft({ topic, settings: { style, voice, tone, scenes, caption, ratio, quality, mood, length, accent, speed, useFacts, template: template ?? "" } });
-    if (!saved) toast.error("Your video couldn't be saved. Please keep this page open and try again.");
+  const preparedDraft = () => ({ topic, settings: { style, voice, tone, scenes, caption, ratio, quality, mood, length, accent, speed, useFacts, template: template ?? "", ...(adsPage ? { url, framework, cta, webVisuals } : {}) } });
+  const savePreparedDraft = async () => {
+    const saved = adsPage
+      ? photosReady && !photoError && saveAdDraft(user?.id, preparedDraft(), adImages.length) && await saveAdPhotos(user?.id, adImages)
+      : saveCreateDraft(preparedDraft());
+    if (!saved) toast.error(adsPage ? "Your product ad couldn't be saved. Please keep this page open and try again." : "Your video couldn't be saved. Please keep this page open and try again.");
     return saved;
   };
 
   useEffect(() => {
-    if (!createPage) return;
-    saveCreateDraft({ topic, settings: { style, voice, tone, scenes, caption, ratio, quality, mood, length, accent, speed, useFacts, template: template ?? "" } });
-  }, [createPage, topic, style, voice, tone, scenes, caption, ratio, quality, mood, length, accent, speed, useFacts, template]);
+    if (createPage) saveCreateDraft(preparedDraft());
+    if (adsPage && photosReady && !photoError) saveAdDraft(user?.id, preparedDraft(), adImages.length);
+  }, [createPage, adsPage, user?.id, photosReady, photoError, adImages.length, topic, style, voice, tone, scenes, caption, ratio, quality, mood, length, accent, speed, useFacts, template, url, framework, cta, webVisuals]);
 
   useEffect(() => {
-    if (!createPage) return;
+    if (!adsPage) return;
+    let active = true;
+    readAdPhotos(user?.id).then((files) => { if (active) setAdImages(files); })
+      .catch(() => { if (active) { setPhotoError(true); toast.error("Couldn't restore your product photos. Please add them again before generating."); } })
+      .finally(() => { if (active) setPhotosReady(true); });
+    return () => { active = false; };
+  }, [adsPage, user?.id]);
+  useEffect(() => {
+    if (adsPage && photosReady && !photoError) void saveAdPhotos(user?.id, adImages);
+  }, [adsPage, user?.id, photosReady, photoError, adImages]);
+
+  useEffect(() => {
+    if (!deferredPayment) return;
     const params = new URLSearchParams(window.location.search);
     const checkout = params.get("checkout");
     if (!checkout) return;
-    if (checkout === "success") toast.info("Your video settings are saved. Credits appear after payment is confirmed. Click Generate video when you're ready.");
-    if (checkout === "cancelled") toast.info("Checkout cancelled. Your prepared video is still here.");
+    if (checkout === "success") {
+      if (adsPage) toast.info("Your product ad is saved. Click Generate video when you're ready.", { position: "top-center" });
+      else toast.info("Your video settings are saved. Credits appear after payment is confirmed. Click Generate video when you're ready.");
+    }
+    if (checkout === "cancelled") {
+      if (adsPage) toast.info("Checkout cancelled. Your prepared product ad is still here.", { position: "top-center" });
+      else toast.info("Checkout cancelled. Your prepared video is still here.");
+    }
     params.delete("checkout");
-    navigate({ pathname: "/create", search: params.toString() }, { replace: true });
+    navigate({ pathname: adsPage ? "/ads" : "/create", search: params.toString() }, { replace: true });
     if (user) void refreshAccount();
-  }, [createPage, navigate, refreshAccount, user]);
+  }, [deferredPayment, adsPage, navigate, refreshAccount, user]);
 
   const signUpWithDraft = () => {
     const saved = saveCreateDraft({ topic, settings: { style, voice, tone, scenes, caption, ratio, quality, mood, length, accent, speed, useFacts } });
@@ -145,7 +176,7 @@ export default function Create({ fromUrl = false, adMode = false, onPlan, planEx
 
   const create = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (busy || checking) return;
+    if (busy || checking || !photosReady || photoError) return;
     if (!user && !onPlan) { signUpWithDraft(); return; }
     if (onPlan) {
       setBusy(true);
@@ -154,12 +185,14 @@ export default function Create({ fromUrl = false, adMode = false, onPlan, planEx
       if (ok) setTopic("");
       return;
     }
-    if (createPage) {
+    if (deferredPayment) {
       setChecking(true);
-      const fresh = await refreshAccount();
-      setChecking(false);
-      if (fresh.isError || !fresh.data) { toast.error("Couldn't check your credits. Please try again."); return; }
-      if (!canStartCreateGeneration(fresh.data, estCost)) { setPaymentOpen(true); return; }
+      try {
+        const fresh = await refreshAccount();
+        if (fresh.isError || !fresh.data) { toast.error("Couldn't check your credits. Please try again."); return; }
+        if (!canStartCreateGeneration(fresh.data, estCost)) { setPaymentBalance(fresh.data.balance); setPaymentOpen(true); return; }
+      } catch { toast.error("Couldn't check your credits. Please try again."); return; }
+      finally { setChecking(false); }
     } else {
       if (!generationAllowed) { toast.error("Top up £5 or subscribe before generating a video."); return; }
       if (!creditsOk) { toast.error(`This video needs ${estCost} credits and you have ${account?.balance ?? 0}.`); return; }
@@ -167,7 +200,7 @@ export default function Create({ fromUrl = false, adMode = false, onPlan, planEx
     setBusy(true);
     const started = new Date(Date.now() - 5000).toISOString();
     let moved = false;
-    const go = (videoId: string) => { if (moved) return; moved = true; clearInterval(poll); if (!adMode && !fromUrl) clearCreateDraft(); navigate(`/video/${videoId}?autogen=1`); };
+    const go = (videoId: string) => { if (moved) return; moved = true; clearInterval(poll); if (!adMode && !fromUrl) clearCreateDraft(); if (adsPage) void clearAdDraft(user?.id); navigate(`/video/${videoId}?autogen=1`); };
     // Fallback: if the reply is slow or lost, open the new video as soon as it has its scenes.
     const findNew = async () => {
       const { data: u } = await supabase.auth.getUser();
@@ -183,11 +216,13 @@ export default function Create({ fromUrl = false, adMode = false, onPlan, planEx
       if (adMode && adImages.length) {
         // Put the user's product photos/screenshots on the scenes in order; the rest get AI images.
         const { data: u } = await supabase.auth.getUser();
+        if (!u.user) throw new Error("Please sign in again before uploading your product photos.");
+        const uploadUserId = u.user.id;
         const { data: sc } = await supabase.from("video_scenes").select("id, position, image_path").eq("video_id", videoId).order("position");
         await Promise.all((sc ?? []).filter((r) => !r.image_path).slice(0, adImages.length).map(async (row, i) => {
           const f = adImages[i];
           const ext = f.type === "image/png" ? "png" : f.type === "image/webp" ? "webp" : "jpg";
-          const path = `${u.user!.id}/${videoId}/${row.id}-upload-${Date.now()}.${ext}`;
+          const path = `${uploadUserId}/${videoId}/${row.id}-upload-${Date.now()}.${ext}`;
           const { error } = await supabase.storage.from("video-assets").upload(path, f, { contentType: f.type });
           if (!error) await supabase.from("video_scenes").update({ image_path: path }).eq("id", row.id);
         }));
@@ -209,8 +244,8 @@ export default function Create({ fromUrl = false, adMode = false, onPlan, planEx
 
   const formEl = (
         <>
-        {!createPage && !onPlan && !user && !authLoading && <p className="mt-6 text-sm text-muted-foreground">Create a free account to continue — you get 20 credits, just short of the smallest video. AI generation requires a £5 top-up (125 credits) or a paid subscription.</p>}
-        {!createPage && !onPlan && account && !account.isAdmin && (!generationAllowed || account.balance === 0) && (
+        {!deferredPayment && !onPlan && !user && !authLoading && <p className="mt-6 text-sm text-muted-foreground">Create a free account to continue — you get 20 credits, just short of the smallest video. AI generation requires a £5 top-up (125 credits) or a paid subscription.</p>}
+        {!deferredPayment && !onPlan && account && !account.isAdmin && (!generationAllowed || account.balance === 0) && (
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/50 bg-primary/10 p-4 text-sm">
             <p><span className="font-semibold">Credits needed to generate.</span> You have {account.balance} credits. Top up from £5 (125 credits) or choose a plan before you set up your video.</p>
             <div className="flex gap-2"><Button size="sm" asChild><Link to="/billing?topup=5#top-ups">Top up £5</Link></Button><Button size="sm" variant="outline" asChild><Link to="/pricing">View plans</Link></Button></div>
@@ -254,7 +289,7 @@ export default function Create({ fromUrl = false, adMode = false, onPlan, planEx
               <div className="flex flex-wrap gap-2">
                 {adImages.map((f, i) => (
                   <div key={i} className="relative h-20 w-20 overflow-hidden rounded-md border border-border">
-                    <img src={URL.createObjectURL(f)} alt={`Upload ${i + 1}`} className="h-full w-full object-cover" />
+                    <img src={adImageUrls[i]} alt={`Upload ${i + 1}`} className="h-full w-full object-cover" />
                     <span className="absolute left-1 top-1 rounded bg-background/80 px-1 text-[10px]">Scene {i + 1}</span>
                     <button type="button" aria-label="Remove image" onClick={() => setAdImages((cur) => cur.filter((_, j) => j !== i))} className="absolute right-1 top-1 rounded bg-background/80 p-0.5"><X className="h-3 w-3" /></button>
                   </div>
@@ -262,11 +297,12 @@ export default function Create({ fromUrl = false, adMode = false, onPlan, planEx
                 {adImages.length < Number(scenes) && (
                   <label className="flex h-20 w-20 cursor-pointer items-center justify-center rounded-md border border-dashed border-border text-xs text-muted-foreground hover:border-primary">
                     + Add
-                    <input type="file" multiple accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => { addAdImages(e.target.files); e.target.value = ""; }} />
+                    <input type="file" multiple accept="image/png,image/jpeg,image/webp" className="hidden" disabled={!photosReady} onChange={(e) => { addAdImages(e.target.files); e.target.value = ""; }} />
                   </label>
                 )}
               </div>
               <p className="text-xs text-muted-foreground">PNG, JPEG or WebP, up to 10 MB each. Your images are used on the first scenes in order; the rest get AI images. Only describe real features — the AI won't invent prices or reviews.</p>
+              {photoError && <p role="alert" className="text-sm text-destructive">Couldn't restore your product photos. Please add them again before generating.</p>}
             </div>
           ) : fromUrl ? (
             <div className="grid gap-2">
@@ -410,12 +446,12 @@ export default function Create({ fromUrl = false, adMode = false, onPlan, planEx
             <span className="text-muted-foreground">Estimated cost (script, images, voiceovers, quality)</span>
             <Link to="/pricing" className="font-display font-bold text-primary hover:underline">⚡ {estCost} credits</Link>
           </p>
-          {!createPage && !onPlan && account && (!generationAllowed || !creditsOk) && <CreditsRequired balance={account.balance} required={estCost} />}
+          {!deferredPayment && !onPlan && account && (!generationAllowed || !creditsOk) && <CreditsRequired balance={account.balance} required={estCost} />}
           {!pro && <p className="text-xs text-muted-foreground">Free plan: 4 narrators, up to {FREE_MAX_SCENES} scenes, 2 Minute videos and 720p. <Link to="/billing" className="text-primary underline">Subscribe to a plan</Link> to unlock every narrator and longer videos ({adMode ? "product ads up to 5 Minutes and 20 scenes" : "Creator: 20 Minutes, Pro: 60 Minutes"}, plus 1080p on Pro).</p>}
           {!onPlan && !user ? (
             <Button type="button" size="lg" className="h-auto min-h-12 whitespace-normal" onClick={signUpWithDraft} disabled={authLoading}>Sign up to generate this video</Button>
           ) : (
-            <Button type="submit" size="lg" disabled={busy || checking || !lengthOk || !tierOk || (!createPage && (!creditsOk || (!onPlan && !generationAllowed)))}>{onPlan ? (busy ? "Adding…" : "Add to plan") : busy ? "Writing your script…" : checking ? "Checking credits…" : "Generate video"}</Button>
+            <Button type="submit" size="lg" disabled={busy || checking || !photosReady || photoError || !lengthOk || !tierOk || (!deferredPayment && (!creditsOk || (!onPlan && !generationAllowed)))}>{onPlan ? (busy ? "Adding…" : "Add to plan") : busy ? "Writing your script…" : checking ? "Checking credits…" : !photosReady ? "Restoring photos…" : "Generate video"}</Button>
           )}
         </form>
         </>
@@ -442,7 +478,7 @@ export default function Create({ fromUrl = false, adMode = false, onPlan, planEx
         </div>}
 
         {formEl}
-        {createPage && paymentOpen && <CreatePaymentModal balance={account?.balance ?? 0} required={estCost} onClose={() => setPaymentOpen(false)} saveDraft={savePreparedDraft} />}
+        {deferredPayment && paymentOpen && <CreatePaymentModal balance={paymentBalance} required={estCost} returnPath={adsPage ? "/ads" : "/create"} onClose={() => setPaymentOpen(false)} saveDraft={savePreparedDraft} />}
         {fromUrl && (
           <section className="mt-6 rounded-xl border border-border bg-card p-6 text-sm">
             <h2 className="font-display text-lg font-bold">Troubleshooting</h2>

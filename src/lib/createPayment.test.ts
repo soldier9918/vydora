@@ -54,10 +54,15 @@ describe("Create payment rules", () => {
     expect(checkoutReturnUrls("https://vydora.ai", "/series?next=other").success_url).toBe("https://vydora.ai/billing?checkout=success");
   });
   it("preserves existing Billing returns and rejects arbitrary redirect paths", () => {
-    for (const path of [undefined, "/ads", "https://external.example", "//external.example", "/create?next=other"]) {
+    for (const path of [undefined, "/from-url", "https://external.example", "//external.example", "/create?next=other", "/ads?next=other"]) {
       expect(checkoutReturnUrls("https://vydora.ai", path)).toEqual({
         success_url: "https://vydora.ai/billing?checkout=success", cancel_url: "https://vydora.ai/billing?checkout=cancelled",
       });
     }
+  });
+  it("returns Product Ads checkout only to the prepared ad", () => {
+    expect(checkoutReturnUrls("https://vydora.ai", "/ads")).toEqual({
+      success_url: "https://vydora.ai/ads?checkout=success", cancel_url: "https://vydora.ai/ads?checkout=cancelled",
+    });
   });
 });
