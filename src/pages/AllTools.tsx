@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { CalendarClock, Clapperboard, Layers, Link2, UserRound, Waves, ArrowRight } from "lucide-react";
+import { CalendarClock, Clapperboard, Layers, Link2, Megaphone, UserRound, Waves, ArrowRight } from "lucide-react";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 
@@ -8,6 +8,7 @@ const TOOLS = [
   { to: "/from-url", name: "Article to Video", blurb: "Paste a link to an article or blog post and Vydora turns it into a narrated video with scenes.", icon: Link2 },
   { to: "/series", name: "Series", blurb: "Plan a run of episodes that share the same look and tone, then create them one by one.", icon: Layers },
   { to: "/autopilot", name: "Autopilot", blurb: "Set a schedule and Vydora plans and makes videos for you automatically.", icon: CalendarClock },
+  { to: "/ads", name: "Product Ads", blurb: "Turn a product photo and details into a short selling video.", icon: Megaphone },
   { to: "/character-studio", name: "Character Studio", blurb: "Create your own characters and place them in every scene of your videos.", icon: UserRound },
   { to: "/ambient-studio", name: "Ambient Sound Studio", blurb: "Make calming videos with rain, forest or ocean sounds — no narrator needed.", icon: Waves },
 ];
