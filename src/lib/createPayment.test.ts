@@ -47,6 +47,12 @@ describe("Create payment rules", () => {
       success_url: "https://vydora.ai/create?checkout=success", cancel_url: "https://vydora.ai/create?checkout=cancelled",
     });
   });
+  it("returns Series checkout to the prepared series without changing Billing", () => {
+    expect(checkoutReturnUrls("https://vydora.ai", "/series")).toEqual({
+      success_url: "https://vydora.ai/series?checkout=success", cancel_url: "https://vydora.ai/series?checkout=cancelled",
+    });
+    expect(checkoutReturnUrls("https://vydora.ai", "/series?next=other").success_url).toBe("https://vydora.ai/billing?checkout=success");
+  });
   it("preserves existing Billing returns and rejects arbitrary redirect paths", () => {
     for (const path of [undefined, "/ads", "https://external.example", "//external.example", "/create?next=other"]) {
       expect(checkoutReturnUrls("https://vydora.ai", path)).toEqual({

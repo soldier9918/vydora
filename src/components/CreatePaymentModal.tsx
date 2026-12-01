@@ -12,8 +12,9 @@ import { additionalCredits, recommendedCreateTopup } from "@/lib/createPayment";
 import { journeyContext, recordJourney } from "@/lib/conversionTracking";
 import { supabase } from "@/integrations/supabase/client";
 
-export default function CreatePaymentModal({ balance, required, onClose, saveDraft }: {
+export default function CreatePaymentModal({ balance, required, onClose, saveDraft, returnPath = "/create" }: {
   balance: number; required: number; onClose: () => void; saveDraft: () => boolean;
+  returnPath?: "/create" | "/series";
 }) {
   const recommended = recommendedCreateTopup(balance, required);
   const isPreset = TOP_UP_AMOUNTS.some((amount) => String(amount) === recommended);
@@ -33,7 +34,7 @@ export default function CreatePaymentModal({ balance, required, onClose, saveDra
       void recordJourney("topup_button_clicked", "topup", amount);
       window.__lovableEvents?.track?.("project.topup_button_clicked", { product: "topup", amount_pence: amount });
       const { data, error } = await supabase.functions.invoke("create-checkout", {
-        body: { amount_gbp: purchase.data, return_path: "/create", analytics: journeyContext() },
+        body: { amount_gbp: purchase.data, return_path: returnPath, analytics: journeyContext() },
       });
       if (error || !data?.url) throw new Error(data?.error ?? "Couldn't start checkout. Please try again.");
       window.location.assign(data.url);
@@ -47,11 +48,11 @@ export default function CreatePaymentModal({ balance, required, onClose, saveDra
     <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg border-primary/30 sm:max-w-xl">
       <DialogHeader className="text-left">
         <Wallet className="mb-2 h-7 w-7 text-primary" aria-hidden="true" />
-        <DialogTitle className="pr-6 font-display text-2xl tracking-normal">Your video is ready to create</DialogTitle>
-        <DialogDescription>Top up from £5 or choose a subscription to generate your video.</DialogDescription>
+        <DialogTitle className="pr-6 font-display text-2xl tracking-normal">{returnPath === "/series" ? "Continue with your series" : "Your video is ready to create"}</DialogTitle>
+        <DialogDescription>{returnPath === "/series" ? "Top up from £5 or choose a subscription to plan and create your series." : "Top up from £5 or choose a subscription to generate your video."}</DialogDescription>
       </DialogHeader>
       <dl className="grid grid-cols-3 gap-2 border-y border-border py-4 text-center">
-        {[["Current balance", balance], ["Video requires", required], ["Additional needed", needed]].map(([label, value]) =>
+        {[["Current balance", balance], [returnPath === "/series" ? "Credits required" : "Video requires", required], ["Additional needed", needed]].map(([label, value]) =>
           <div key={label}><dt className="min-h-10 text-xs text-muted-foreground">{label}</dt><dd className="font-display text-2xl font-bold">{value}<span className="mt-1 block font-sans text-xs font-normal text-muted-foreground">credits</span></dd></div>)}
       </dl>
       <div className="space-y-3">

@@ -114,4 +114,16 @@ describe("real payment handlers with simulated Stripe confirmations", () => {
     }
     expect(state.grants).toHaveLength(0);
   });
+  it("Series checkout preserves GBP pricing and credits and changes only its return destination", async () => {
+    if (!checkout) throw Error("Missing checkout handler");
+    const response = await checkout(new Request("https://example.com", { method: "POST", body: JSON.stringify({ amount_gbp: 15, return_path: "/series" }) }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ credits: 375 });
+    expect(state.checkout).toHaveBeenCalledWith(expect.objectContaining({
+      mode: "payment", success_url: "https://example.com/series?checkout=success", cancel_url: "https://example.com/series?checkout=cancelled",
+      metadata: expect.objectContaining({ credits: "375" }),
+      line_items: [expect.objectContaining({ price_data: expect.objectContaining({ unit_amount: 1500, currency: "gbp" }) })],
+    }));
+    expect(state.grants).toHaveLength(0);
+  });
 });
