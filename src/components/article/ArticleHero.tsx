@@ -26,7 +26,7 @@ function LoopVideo() {
   useEffect(() => {
     const v = ref.current;
     if (!v || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    void v.play().catch(() => undefined);
+    try { void v.play()?.catch?.(() => undefined); } catch { /* autoplay not available */ }
   }, []);
   return <video ref={ref} src={octopusVideo.url} poster={octopusPoster.url} muted loop playsInline preload="metadata" aria-label="Example video made from the Octopus article" className="h-full w-full object-cover" />;
 }
@@ -72,7 +72,7 @@ export default function ArticleHero({ onPick, current }: { onPick: (url: string)
         </div>
       </section>
 
-      <section className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {STEPS.map((s, i) => (
           <div key={s.title} className="group rounded-2xl border border-border bg-card p-4 transition-transform hover:-translate-y-1">
             <div className="flex items-center gap-3">
