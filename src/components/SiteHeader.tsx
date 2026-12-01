@@ -1,7 +1,10 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Coins, Gift, LogOut, Menu, Plus, Shield, X } from "lucide-react";
+import { Coins, CreditCard, Gift, LogOut, Menu, Plus, Shield, Sparkles, UserRound, Waves, X, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/hooks/useAuth";
 import { useAccount } from "@/lib/account";
 import { scrollToSection } from "@/components/ScrollToTop";
@@ -22,6 +25,62 @@ export function Logo({ name = "Vydora" }: { name?: string }) {
   );
 }
 
+const navBtn = "h-9 px-4 text-sm whitespace-nowrap";
+const mobileLink = "block rounded-md px-3 py-3 text-base font-medium hover:bg-muted";
+
+type NavItem = { to: string; label: string; icon: React.ComponentType<{ className?: string }> };
+
+function NavDropdown({ label, active, items, className = "" }: { label: string; active: boolean; items: NavItem[]; className?: string }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" aria-current={active ? "page" : undefined} className={`${navBtn} gap-1.5 ${active ? "text-primary" : ""} ${className}`}>
+          {label}
+          <ChevronDown className="h-3.5 w-3.5 opacity-60" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-60">
+        {items.map((item) => (
+          <DropdownMenuItem key={item.to} asChild>
+            <Link to={item.to} className="cursor-pointer">
+              <item.icon className="mr-2 h-4 w-4 shrink-0" />
+              <span className="truncate">{item.label}</span>
+            </Link>
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function MobileGroup({ label, children }: { label: string; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="mb-1">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        className={`${mobileLink} flex w-full items-center justify-between gap-2 text-muted-foreground`}
+      >
+        {label}
+        <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && <div className="ml-3 border-l border-border/60 pl-2">{children}</div>}
+    </div>
+  );
+}
+
+const STUDIO_ITEMS: NavItem[] = [
+  { to: "/character-studio", label: "Character Studio", icon: UserRound },
+  { to: "/ambient-studio", label: "Ambient Sound Studio", icon: Waves },
+];
+
+const PRICING_ITEMS: NavItem[] = [
+  { to: "/pricing", label: "Pricing & costs", icon: Sparkles },
+  { to: "/billing", label: "Plans & Billing", icon: CreditCard },
+];
+
 export default function SiteHeader() {
   const { user, signOut } = useAuth();
   const { data: acct } = useAccount();
@@ -29,11 +88,13 @@ export default function SiteHeader() {
   const { pathname } = useLocation();
   const on = (to: string) => (pathname === to || (to === "/dashboard" && pathname === "/my-videos") ? "text-primary" : "");
   const [open, setOpen] = useState(false);
-  const navBtn = "h-9 px-4 text-sm whitespace-nowrap";
   const low = acct ? !acct.isAdmin && acct.balance <= 5 : false;
   const balancePill = "inline-flex h-9 items-center gap-1.5 rounded-full border border-border/70 bg-card px-3 text-sm font-semibold tabular-nums";
   const close = () => setOpen(false);
   const doSignOut = async () => { close(); await signOut(); navigate("/"); };
+
+  const studiosActive = pathname.startsWith("/character-studio") || pathname.startsWith("/ambient-studio");
+  const pricingActive = pathname === "/pricing" || pathname === "/billing";
 
   // From Billing itself the hash link would be a no-op, so scroll by hand.
   const onTopUpClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
@@ -43,8 +104,6 @@ export default function SiteHeader() {
     e.preventDefault();
     scrollToSection("top-ups", "smooth");
   };
-
-  const mobileLink = "block rounded-md px-3 py-3 text-base font-medium hover:bg-muted";
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur">
@@ -63,12 +122,9 @@ export default function SiteHeader() {
               <Button variant="ghost" asChild className={`${navBtn} ${on("/series")}`}><Link to="/series" aria-current={on("/series") ? "page" : undefined}>Series</Link></Button>
               <Button variant="ghost" asChild className={`${navBtn} ${on("/ads")}`}><Link to="/ads" aria-current={on("/ads") ? "page" : undefined}>Product Ads</Link></Button>
               <Button variant="ghost" asChild className={`${navBtn} ${on("/autopilot")}`}><Link to="/autopilot" aria-current={on("/autopilot") ? "page" : undefined}>Autopilot</Link></Button>
-              <Button variant="ghost" asChild className={`${navBtn} ${on("/character-studio")}`}><Link to="/character-studio" aria-current={on("/character-studio") ? "page" : undefined}>Characters</Link></Button>
-              <Button variant="ghost" asChild className={`${navBtn} ${on("/ambient-studio")}`}><Link to="/ambient-studio" aria-current={on("/ambient-studio") ? "page" : undefined}>Ambient</Link></Button>
+              <NavDropdown label="All" active={studiosActive} items={STUDIO_ITEMS} />
               <Button variant="ghost" asChild className={`${navBtn} ${on("/dashboard")}`}><Link to="/dashboard" aria-current={on("/dashboard") ? "page" : undefined}>My videos</Link></Button>
-              <Button variant="ghost" asChild className={`${navBtn} ${on("/community")}`}><Link to="/community" aria-current={on("/community") ? "page" : undefined}>Community</Link></Button>
-              <Button variant="ghost" asChild className={`${navBtn} ${on("/pricing")}`}><Link to="/pricing" aria-current={on("/pricing") ? "page" : undefined}>Pricing</Link></Button>
-              <Button variant="ghost" asChild className={`${navBtn} ${on("/billing")}`}><Link to="/billing" aria-current={on("/billing") ? "page" : undefined}>Plans &amp; Billing</Link></Button>
+              <NavDropdown label="Pricing" active={pricingActive} items={PRICING_ITEMS} />
               <div className={`${balancePill} pr-1 ${low ? "border-primary/60 text-primary" : ""}`}>
                 <Link to="/billing" aria-label="Credit balance" title={acct && !acct.isAdmin && acct.balance === 0 ? "Top up from £5 to start creating" : undefined} className="inline-flex items-center gap-1.5 hover:opacity-80">
                   <Coins className="h-4 w-4 text-primary" />
@@ -84,8 +140,7 @@ export default function SiteHeader() {
             <>
               <Button variant="ghost" asChild className={`${navBtn} ${on("/faceless-channel-ideas")}`}><Link to="/faceless-channel-ideas">Channel ideas</Link></Button>
               <Button variant="ghost" asChild className={`${navBtn} ${on("/community")}`}><Link to="/community" aria-current={on("/community") ? "page" : undefined}>Community</Link></Button>
-              <Button variant="ghost" asChild className={`${navBtn} ${on("/pricing")}`}><Link to="/pricing" aria-current={on("/pricing") ? "page" : undefined}>Pricing</Link></Button>
-              <Button variant="ghost" asChild className={`${navBtn} ${on("/billing")}`}><Link to="/billing" aria-current={on("/billing") ? "page" : undefined}>Billing</Link></Button>
+              <NavDropdown label="Pricing" active={pricingActive} items={PRICING_ITEMS} />
               <CurrencyPicker />
               <Button variant="ghost" asChild className={`${navBtn} ${on("/auth")}`}><Link to="/auth" aria-current={on("/auth") ? "page" : undefined}>Sign in</Link></Button>
               <Button asChild className={navBtn}><Link to="/auth?mode=signup">Create Free Account</Link></Button>
@@ -127,13 +182,17 @@ export default function SiteHeader() {
                 <Link to="/series" onClick={close} className={`${mobileLink} ${on("/series")}`}>Series generator</Link>
                 <Link to="/ads" onClick={close} className={`${mobileLink} ${on("/ads")}`}>Product Ads</Link>
                 <Link to="/autopilot" onClick={close} className={`${mobileLink} ${on("/autopilot")}`}>Autopilot</Link>
-                <Link to="/character-studio" onClick={close} className={`${mobileLink} ${on("/character-studio")}`}>Character Studio</Link>
-                <Link to="/ambient-studio" onClick={close} className={`${mobileLink} ${on("/ambient-studio")}`}>Ambient Sound Studio</Link>
+                <MobileGroup label="All studios">
+                  <Link to="/character-studio" onClick={close} className={`${mobileLink} ${on("/character-studio")}`}>Character Studio</Link>
+                  <Link to="/ambient-studio" onClick={close} className={`${mobileLink} ${on("/ambient-studio")}`}>Ambient Sound Studio</Link>
+                </MobileGroup>
                 <Link to="/dashboard" onClick={close} className={`${mobileLink} ${on("/dashboard")}`}>My videos</Link>
-                <Link to="/community" onClick={close} className={`${mobileLink} ${on("/community")}`}>Community</Link>
-                <Link to="/pricing" onClick={close} className={`${mobileLink} ${on("/pricing")}`}>Pricing</Link>
-                <Link to="/billing" onClick={close} className={`${mobileLink} ${on("/billing")}`}>Plans &amp; Billing</Link>
+                <MobileGroup label="Pricing &amp; Billing">
+                  <Link to="/pricing" onClick={close} className={`${mobileLink} ${on("/pricing")}`}>Pricing &amp; costs</Link>
+                  <Link to="/billing" onClick={close} className={`${mobileLink} ${on("/billing")}`}>Plans &amp; Billing</Link>
+                </MobileGroup>
                 <Link to="/profile" onClick={close} className={`${mobileLink} ${on("/profile")}`}>My profile &amp; YouTube</Link>
+                <Link to="/community" onClick={close} className={`${mobileLink} ${on("/community")}`}>Community showcase</Link>
                 {acct?.isAdmin && <Link to="/admin-kb20" onClick={close} className={`${mobileLink} ${on("/admin-kb20")} flex items-center gap-2 text-primary`}><Shield className="h-4 w-4" />Admin dashboard</Link>}
                 <div className="mb-2 flex items-center gap-2">
                   <Link to="/billing" onClick={close} className={`${balancePill} min-w-0 flex-1 justify-center ${low ? "border-primary/60 text-primary" : ""}`}>
