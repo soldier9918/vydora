@@ -82,3 +82,5 @@
 # Article to Video payment prompt
 - [x] Enable click-only payment prompt, preserve account-scoped article link and settings, and allow safe checkout return without automatic generation.
 - [x] Verify desktop/mobile cancelled and confirmed returns, both payment checks and explicit generation click; 526 tests passed, no real payments, credit changes or AI spend.
+
+- [x] Character Studio (upload, library, storyboard, exact/AI modes, click-only payment prompt)

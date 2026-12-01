@@ -14,7 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 export default function CreatePaymentModal({ balance, required, onClose, saveDraft, returnPath = "/create" }: {
   balance: number; required: number; onClose: () => void; saveDraft: () => boolean | Promise<boolean>;
-  returnPath?: "/create" | "/series" | "/ads" | "/autopilot" | "/from-url";
+  returnPath?: "/create" | "/series" | "/ads" | "/autopilot" | "/from-url" | "/character-studio/create";
 }) {
   const navigate = useNavigate();
   const recommended = recommendedCreateTopup(balance, required);

@@ -8,6 +8,9 @@ import ScrollToTop from "@/components/ScrollToTop";
 import RouteSeo from "@/components/RouteSeo";
 import { AuthProvider } from "@/hooks/useAuth";
 const Autopilot = lazy(() => import("@/pages/Autopilot"));
+const CharacterStudio = lazy(() => import("@/pages/character-studio/CharacterStudio"));
+const CharacterLibrary = lazy(() => import("@/pages/character-studio/CharacterLibrary"));
+const CharacterCreate = lazy(() => import("@/pages/character-studio/CharacterCreate"));
 import Feedback from "@/pages/Feedback";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import Landing from "./pages/Landing";
@@ -81,6 +84,9 @@ const App = () => (
             <Route path="/series" element={<ProtectedRoute><Series /></ProtectedRoute>} />
             <Route path="/ads" element={<ProtectedRoute><Create key="ads" adMode /></ProtectedRoute>} />
             <Route path="/autopilot" element={<ProtectedRoute><Autopilot /></ProtectedRoute>} />
+            <Route path="/character-studio" element={<ProtectedRoute><CharacterStudio /></ProtectedRoute>} />
+            <Route path="/character-studio/library" element={<ProtectedRoute><CharacterLibrary /></ProtectedRoute>} />
+            <Route path="/character-studio/create" element={<ProtectedRoute><CharacterCreate /></ProtectedRoute>} />
             <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
             <Route path="/library" element={<ProtectedRoute><Library /></ProtectedRoute>} />
             <Route path="/video/:id" element={<ProtectedRoute><VideoEditor /></ProtectedRoute>} />

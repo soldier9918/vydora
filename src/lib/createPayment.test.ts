@@ -71,6 +71,10 @@ describe("Create payment rules", () => {
     });
     expect(checkoutReturnUrls("https://vydora.ai", "/autopilot?next=other").success_url).toBe("https://vydora.ai/billing?checkout=success");
   });
+  it("returns Character Studio checkout only to the prepared storyboard", () => {
+    expect(checkoutReturnUrls("https://vydora.ai", "/character-studio/create").success_url).toBe("https://vydora.ai/character-studio/create?checkout=success");
+    expect(checkoutReturnUrls("https://vydora.ai", "/character-studio/create?project=x").success_url).toBe("https://vydora.ai/billing?checkout=success");
+  });
   it("returns Article checkout to the prepared article", () => {
     expect(checkoutReturnUrls("https://vydora.ai", "/from-url")).toEqual({
       success_url: "https://vydora.ai/from-url?checkout=success", cancel_url: "https://vydora.ai/from-url?checkout=cancelled",

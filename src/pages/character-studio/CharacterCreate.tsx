@@ -1,0 +1,247 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { ArrowDown, ArrowLeft, ArrowUp, Copy, FlipHorizontal, ImagePlus, Loader2, Plus, Save, Sparkles, Trash2, Wand2 } from "lucide-react";
+import { toast } from "sonner";
+import SiteHeader from "@/components/SiteHeader";
+import SiteFooter from "@/components/SiteFooter";
+import CreatePaymentModal from "@/components/CreatePaymentModal";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Slider } from "@/components/ui/slider";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { useAccount } from "@/lib/account";
+import { useCharacters } from "@/lib/useCharacters";
+import { canStartCreateGeneration } from "@/lib/createPayment";
+import { VOICES, animateScene, generateSceneAsset, signedUrls } from "@/lib/videoApi";
+import {
+  BACKDROPS, CAMERAS, IMAGE_TYPES, MAX_IMAGE_BYTES, MAX_SCENES, characterVideoCost, compositeScene, motionForScenes, moveScene, newScene,
+  rememberProject, rememberedProject, scenePrompt, type CharacterMode, type StoryScene,
+} from "@/lib/characterStudio";
+
+const sel = "w-full rounded-md border border-input bg-background px-3 py-2 text-sm";
+
+export default function CharacterCreate() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const [params, setParams] = useSearchParams();
+  const { data: cast } = useCharacters();
+  const { refetch: refreshAccount } = useAccount();
+  const [projectId, setProjectId] = useState<string | null>(null);
+  const [title, setTitle] = useState("My character video");
+  const [mode, setMode] = useState<CharacterMode>("exact");
+  const [aspect, setAspect] = useState<"16:9" | "9:16">("16:9");
+  const [voice, setVoice] = useState("Kore");
+  const [scenes, setScenes] = useState<StoryScene[]>([newScene(0)]);
+  const [bgUrls, setBgUrls] = useState<Record<string, string>>({});
+  const [loaded, setLoaded] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [progress, setProgress] = useState<string | null>(null);
+  const [payment, setPayment] = useState<{ balance: number; required: number } | null>(null);
+  const bgInput = useRef<HTMLInputElement>(null);
+  const bgTarget = useRef<number>(0);
+
+  // Open the requested project, the one kept through checkout, or a fresh storyboard.
+  useEffect(() => {
+    if (!user || loaded) return;
+    const id = params.get("new") ? null : params.get("project") ?? (params.get("checkout") ? rememberedProject(user.id) : null);
+    (async () => {
+      if (id) {
+        const { data } = await supabase.from("character_projects").select("*").eq("id", id).maybeSingle();
+        if (data) {
+          setProjectId(data.id); setTitle(data.title); setMode(data.mode as CharacterMode); setAspect(data.aspect_ratio as "16:9" | "9:16"); setVoice(data.voice);
+          const list = (Array.isArray(data.scenes) ? data.scenes : []) as unknown as StoryScene[];
+          if (list.length) setScenes(list);
+          const bgs = list.flatMap((s) => s.background.kind === "image" ? [s.background.path] : []);
+          if (bgs.length) setBgUrls(await signedUrls(bgs));
+        } else toast.error("That project couldn't be found.");
+      }
+      const checkout = params.get("checkout");
+      if (checkout === "success") toast.info("Your storyboard is saved. Credits appear once payment is confirmed. Click Generate Video when you're ready.");
+      if (checkout === "cancelled") toast.info("Checkout cancelled. Your storyboard is still here.");
+      if (checkout) { void refreshAccount(); setParams((p) => { p.delete("checkout"); return p; }, { replace: true }); }
+      setLoaded(true);
+    })();
+  }, [user, loaded, params, setParams, refreshAccount]);
+
+  const urls = useMemo(() => ({ ...(cast?.urls ?? {}), ...bgUrls }), [cast, bgUrls]);
+  const cost = characterVideoCost(scenes, mode);
+  const update = (i: number, patch: Partial<StoryScene>) => setScenes((l) => l.map((s, j) => (j === i ? { ...s, ...patch } : s)));
+
+  const save = async (quiet = false): Promise<string | null> => {
+    if (!user) return null;
+    setSaving(true);
+    try {
+      const row = { title: title.trim().slice(0, 120) || "My character video", mode, aspect_ratio: aspect, voice, scenes: scenes as never, updated_at: new Date().toISOString() };
+      const res = projectId
+        ? await supabase.from("character_projects").update(row).eq("id", projectId).select("id").single()
+        : await supabase.from("character_projects").insert({ user_id: user.id, ...row }).select("id").single();
+      if (res.error || !res.data) throw new Error();
+      setProjectId(res.data.id); rememberProject(user.id, res.data.id);
+      if (!params.get("project")) setParams({ project: res.data.id }, { replace: true });
+      void qc.invalidateQueries({ queryKey: ["character-projects"] });
+      if (!quiet) toast.success("Project saved.");
+      return res.data.id;
+    } catch { toast.error("Couldn't save your project. Please try again."); return null; }
+    finally { setSaving(false); }
+  };
+
+  const uploadBackground = async (file: File | undefined) => {
+    if (!file || !user) return;
+    if (!IMAGE_TYPES.includes(file.type) || file.size > MAX_IMAGE_BYTES) return toast.error("Use a PNG, JPG or WebP image under 10 MB.");
+    const path = `${user.id}/characters/backgrounds/${Date.now()}.${file.type.split("/")[1]}`;
+    const { error } = await supabase.storage.from("video-assets").upload(path, file, { contentType: file.type });
+    if (error) return toast.error("Couldn't upload this background.");
+    setBgUrls({ ...bgUrls, ...(await signedUrls([path])) });
+    update(bgTarget.current, { background: { kind: "image", path } });
+    if (bgInput.current) bgInput.current.value = "";
+  };
+
+  const toggleCharacter = (i: number, id: string) => {
+    const s = scenes[i];
+    const has = s.characters.some((p) => p.characterId === id);
+    const n = s.characters.length;
+    update(i, { characters: has ? s.characters.filter((p) => p.characterId !== id) : [...s.characters, { characterId: id, x: n % 2 ? 70 : 30, y: 92, size: 60, flip: false }] });
+  };
+
+  const generate = async () => {
+    if (!user || progress) return;
+    if (!scenes.some((s) => s.characters.length)) return toast.error("Add a character to at least one scene.");
+    if (!scenes.every((s) => s.narration.trim() || s.description.trim())) return toast.error("Give every scene a description or narration.");
+    const fresh = await refreshAccount();
+    if (fresh.isError || !fresh.data) return toast.error("Couldn't check your credits. Please try again.");
+    if (!canStartCreateGeneration(fresh.data, cost)) {
+      if (await save(true)) setPayment({ balance: fresh.data.balance, required: cost });
+      return;
+    }
+    const pid = await save(true);
+    if (!pid) return;
+    let videoId: string | null = null;
+    try {
+      setProgress("Placing your characters…");
+      const motion = motionForScenes(scenes);
+      const { data: video, error } = await supabase.from("videos").insert({
+        user_id: user.id, title: title.trim() || "My character video", topic: scenes.map((s) => s.description).filter(Boolean).join(" ").slice(0, 500) || title,
+        style: "Character Studio", voice, aspect_ratio: aspect, motion_enabled: motion.enabled, motion_type: motion.type,
+        target_seconds: scenes.reduce((n, s) => n + s.seconds, 0),
+      }).select("id").single();
+      if (error || !video) throw new Error("Couldn't create the video.");
+      videoId = video.id;
+      const rows = [];
+      for (const [i, s] of scenes.entries()) {
+        setProgress(`Placing your characters (${i + 1} of ${scenes.length})…`);
+        const blob = await compositeScene(s, cast?.list ?? [], urls, aspect);
+        const path = `${user.id}/${video.id}/${i}-character-${Date.now()}.png`;
+        const up = await supabase.storage.from("video-assets").upload(path, blob, { contentType: "image/png" });
+        if (up.error) throw new Error("Couldn't save a scene image.");
+        rows.push({ user_id: user.id, video_id: video.id, position: i, heading: `Scene ${i + 1}`, narration: s.narration.trim(), visual_prompt: scenePrompt(s, cast?.list ?? []), image_path: path });
+      }
+      const { data: made, error: se } = await supabase.from("video_scenes").insert(rows).select("id, position").order("position");
+      if (se || !made) throw new Error("Couldn't save the scenes.");
+      await supabase.from("character_projects").update({ video_id: video.id }).eq("id", pid);
+      for (const [i, row] of made.entries()) {
+        if (!rows[i].narration) continue;
+        setProgress(`Recording voiceovers (${i + 1} of ${made.length})…`);
+        await generateSceneAsset(row.id, "audio");
+      }
+      if (mode === "ai") {
+        for (const [i, row] of made.entries()) {
+          setProgress(`Animating scene ${i + 1} of ${made.length}. This can take a few Minutes…`);
+          await animateScene(row.id, "start", scenes[i].seconds);
+          for (;;) {
+            await new Promise((r) => setTimeout(r, 8000));
+            const st = await animateScene(row.id, "status");
+            if (st.status === "completed" || st.path) break;
+            if (st.status === "failed") { toast.error(`Scene ${i + 1}: ${st.error ?? "Animation failed"}. Its credits were returned and the still artwork is kept.`); break; }
+          }
+        }
+      }
+      toast.success("Your character video is ready to review and download.");
+      navigate(`/video/${video.id}`);
+    } catch (e) {
+      toast.error((e as Error).message || "Something went wrong.");
+      if (videoId) toast.info("Anything already made is saved in My videos.");
+    } finally { setProgress(null); }
+  };
+
+  const noCast = cast && !cast.list.length;
+
+  return <div className="flex min-h-screen flex-col bg-background"><SiteHeader />
+    <main className="container flex-1 py-8">
+      <Link to="/character-studio" className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary"><ArrowLeft className="h-4 w-4" />Character Studio</Link>
+      <h1 className="mb-6 font-display text-3xl font-bold">Create a character video</h1>
+      {noCast && <div className="mb-6 rounded-lg border border-primary/40 bg-primary/5 p-4 text-sm">You have no characters yet. <Link className="font-semibold text-primary underline" to="/character-studio/library?new=upload">Upload a character</Link> to add it to your scenes.</div>}
+      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+        <div className="space-y-4">
+          {scenes.map((s, i) => <section key={s.id} aria-label={`Scene ${i + 1}`} className="rounded-lg border border-border bg-card p-4">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="font-display text-lg font-semibold">Scene {i + 1}</h2>
+              <div className="flex gap-1">
+                <Button size="icon" variant="ghost" aria-label={`Move scene ${i + 1} up`} disabled={i === 0} onClick={() => setScenes((l) => moveScene(l, i, i - 1))}><ArrowUp className="h-4 w-4" /></Button>
+                <Button size="icon" variant="ghost" aria-label={`Move scene ${i + 1} down`} disabled={i === scenes.length - 1} onClick={() => setScenes((l) => moveScene(l, i, i + 1))}><ArrowDown className="h-4 w-4" /></Button>
+                <Button size="icon" variant="ghost" aria-label={`Duplicate scene ${i + 1}`} disabled={scenes.length >= MAX_SCENES} onClick={() => setScenes((l) => [...l.slice(0, i + 1), { ...structuredClone(s), id: crypto.randomUUID() }, ...l.slice(i + 1)])}><Copy className="h-4 w-4" /></Button>
+                <Button size="icon" variant="ghost" aria-label={`Remove scene ${i + 1}`} disabled={scenes.length === 1} onClick={() => setScenes((l) => l.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button>
+              </div></div>
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="space-y-3">
+                <div className={`relative overflow-hidden rounded-md border border-border ${aspect === "9:16" ? "mx-auto aspect-[9/16] max-h-80" : "aspect-video"}`}
+                  style={s.background.kind === "colour" ? { background: s.background.value } : { backgroundImage: `url(${urls[s.background.path]})`, backgroundSize: "cover", backgroundPosition: "center" }}
+                  role="img" aria-label={`Scene ${i + 1} preview`}>
+                  {s.characters.map((p) => { const c = cast?.list.find((x) => x.id === p.characterId); const src = c && urls[c.images[0]?.path];
+                    return src ? <img key={p.characterId} src={src} alt={c.name} className="absolute max-w-none" style={{ height: `${p.size}%`, left: `${p.x}%`, top: `${p.y}%`, transform: `translate(-50%, -100%) ${p.flip ? "scaleX(-1)" : ""}` }} /> : null; })}
+                </div>
+                <div className="flex flex-wrap gap-2">{BACKDROPS.map((b) => <button key={b.value} type="button" aria-label={`${b.label} background`} title={b.label} onClick={() => update(i, { background: { kind: "colour", value: b.value } })}
+                  className={`h-7 w-7 rounded-full border-2 ${s.background.kind === "colour" && s.background.value === b.value ? "border-primary" : "border-border"}`} style={{ background: b.value }} />)}
+                  <Button type="button" size="sm" variant="outline" onClick={() => { bgTarget.current = i; bgInput.current?.click(); }}><ImagePlus className="h-4 w-4" />Background image</Button></div>
+                <div><Label className="mb-2 block">Characters in this scene</Label>
+                  <div className="flex flex-wrap gap-2">{cast?.list.map((c) => { const on = s.characters.some((p) => p.characterId === c.id);
+                    return <button key={c.id} type="button" aria-pressed={on} onClick={() => toggleCharacter(i, c.id)} className={`flex items-center gap-2 rounded-full border px-2 py-1 text-sm ${on ? "border-primary bg-primary/10 text-primary" : "border-border"}`}>
+                      <img src={urls[c.images[0]?.path]} alt="" className="h-6 w-6 rounded-full object-contain" />{c.name}</button>; })}</div></div>
+                {s.characters.map((p, k) => { const c = cast?.list.find((x) => x.id === p.characterId); if (!c) return null;
+                  const set = (patch: Partial<typeof p>) => update(i, { characters: s.characters.map((q, j) => (j === k ? { ...q, ...patch } : q)) });
+                  return <div key={p.characterId} className="space-y-2 rounded-md border border-border p-3 text-sm"><div className="flex items-center justify-between font-medium">{c.name}
+                    <Button size="sm" variant="ghost" aria-pressed={p.flip} onClick={() => set({ flip: !p.flip })}><FlipHorizontal className="h-4 w-4" />Face other way</Button></div>
+                    <Label>Left to right</Label><Slider aria-label={`${c.name} left to right`} min={0} max={100} value={[p.x]} onValueChange={([v]) => set({ x: v })} />
+                    <Label>Height in frame</Label><Slider aria-label={`${c.name} height`} min={10} max={120} value={[p.size]} onValueChange={([v]) => set({ size: v })} />
+                    <Label>Up and down</Label><Slider aria-label={`${c.name} up and down`} min={20} max={120} value={[p.y]} onValueChange={([v]) => set({ y: v })} /></div>; })}
+              </div>
+              <div className="space-y-3">
+                <div><Label htmlFor={`desc-${s.id}`}>Scene description</Label><Textarea id={`desc-${s.id}`} maxLength={600} value={s.description} onChange={(e) => update(i, { description: e.target.value })} placeholder="A sunny garden in the morning" /></div>
+                <div><Label htmlFor={`act-${s.id}`}>Character action</Label><Input id={`act-${s.id}`} maxLength={300} value={s.action} onChange={(e) => update(i, { action: e.target.value })} placeholder="Zeb waves while Zara walks towards him" />
+                  {mode === "exact" && <p className="mt-1 text-xs text-muted-foreground">Exact mode keeps the artwork still and moves the camera. Choose AI animation for actions like walking or waving.</p>}</div>
+                <div><Label htmlFor={`nar-${s.id}`}>Narration or dialogue</Label><Textarea id={`nar-${s.id}`} maxLength={1000} value={s.narration} onChange={(e) => update(i, { narration: e.target.value })} placeholder="One sunny morning, Zeb and Zara went exploring." /></div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div><Label htmlFor={`dur-${s.id}`}>Length (Seconds)</Label><Input id={`dur-${s.id}`} type="number" min={3} max={10} value={s.seconds} onChange={(e) => update(i, { seconds: Math.min(10, Math.max(3, Number(e.target.value) || 6)) })} /></div>
+                  <div><Label htmlFor={`cam-${s.id}`}>Camera movement</Label><select id={`cam-${s.id}`} className={sel} value={s.camera} disabled={mode === "ai"} onChange={(e) => update(i, { camera: e.target.value })}>
+                    {CAMERAS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select></div>
+                </div>
+              </div>
+            </div>
+          </section>)}
+          <Button variant="outline" className="w-full" disabled={scenes.length >= MAX_SCENES} onClick={() => setScenes((l) => [...l, newScene(l.length)])}><Plus className="h-4 w-4" />Add scene</Button>
+          <input ref={bgInput} type="file" accept={IMAGE_TYPES.join(",")} className="hidden" aria-label="Upload background image" onChange={(e) => uploadBackground(e.target.files?.[0])} />
+        </div>
+        <aside className="h-fit space-y-4 rounded-lg border border-border bg-card p-4 lg:sticky lg:top-24">
+          <div><Label htmlFor="cs-title">Project title</Label><Input id="cs-title" maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} /></div>
+          <fieldset><legend className="mb-2 text-sm font-medium">Character mode</legend>
+            {([["exact", "Exact character", "Your original artwork in every scene, with camera movement. Lowest cost."], ["ai", "AI animation", "Animates each scene from your artwork (walking, waving and more). Small visual changes can happen."]] as const).map(([v, l, d]) =>
+              <label key={v} className={`mb-2 block cursor-pointer rounded-md border p-3 text-sm ${mode === v ? "border-primary bg-primary/5" : "border-border"}`}>
+                <input type="radio" name="mode" className="mr-2" checked={mode === v} onChange={() => setMode(v)} /><span className="font-semibold">{l}</span><span className="mt-1 block text-xs text-muted-foreground">{d}</span></label>)}
+          </fieldset>
+          <div className="grid grid-cols-2 gap-3">
+            <div><Label htmlFor="cs-aspect">Shape</Label><select id="cs-aspect" className={sel} value={aspect} onChange={(e) => setAspect(e.target.value as "16:9" | "9:16")}><option value="16:9">Wide 16:9</option><option value="9:16">Shorts 9:16</option></select></div>
+            <div><Label htmlFor="cs-voice">Voice</Label><select id="cs-voice" className={sel} value={voice} onChange={(e) => setVoice(e.target.value)}>{VOICES.map((v) => <option key={v.id} value={v.id}>{v.label.split(" — ")[0]}</option>)}</select></div>
+          </div>
+          <div className="rounded-md border border-border p-3 text-sm"><div className="flex justify-between font-semibold"><span>Estimated cost</span><span>{cost} credits</span></div>
+            <p className="mt-1 text-xs text-muted-foreground">Voiceovers 2 credits per scene with narration{mode === "ai" ? ", plus 25 credits per animated scene" : ""}. Editing and previews are free.</p></div>
+          <Button variant="outline" className="w-full" disabled={saving || !!progress} onClick={() => save()}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}Save project</Button>
+          <Button size="lg" className="w-full" disabled={!!progress} onClick={generate}>{progress ? <Loader2 className="h-4 w-4 animate-spin" /> : mode === "ai" ? <Sparkles className="h-4 w-4" /> : <Wand2 className="h-4 w-4" />}Generate Video</Button>
+          {progress && <p role="status" className="text-sm text-muted-foreground">{progress}</p>}
+        </aside>
+      </div>
+      {payment && <CreatePaymentModal balance={payment.balance} required={payment.required} returnPath="/character-studio/create" onClose={() => setPayment(null)} saveDraft={async () => !!(await save(true))} />}
+    </main><SiteFooter /></div>;
+}
