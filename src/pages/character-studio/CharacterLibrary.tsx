@@ -87,7 +87,7 @@ function CharacterForm({ initial, onClose, pickOnOpen }: { initial: Character | 
       <DialogHeader className="text-left"><DialogTitle className="font-display text-2xl">{initial ? `Edit ${initial.name}` : "New character"}</DialogTitle>
         <DialogDescription>Upload your character once and reuse it in any scene. One image is enough to start; extra views are optional.</DialogDescription></DialogHeader>
       <div className="space-y-4">
-        <div className="space-y-2"><Label htmlFor="char-name">Character name</Label><Input id="char-name" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} placeholder="Zeb" /></div>
+        <div className="space-y-2"><Label htmlFor="char-name">Character name</Label><Input id="char-name" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Captain Barnaby" /></div>
         <div className="space-y-2"><Label htmlFor="char-desc">Description</Label><Textarea id="char-desc" maxLength={1000} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Illustrated children's storybook character" /></div>
         <div className="space-y-2"><Label htmlFor="char-traits">Clothing and visual features</Label><Textarea id="char-traits" maxLength={1000} value={traits} onChange={(e) => setTraits(e.target.value)} placeholder="Blue jacket, red trainers, curly brown hair" /></div>
         <div className="space-y-2">

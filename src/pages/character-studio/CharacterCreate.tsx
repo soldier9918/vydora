@@ -210,9 +210,9 @@ export default function CharacterCreate() {
               </div>
               <div className="space-y-3">
                 <div><Label htmlFor={`desc-${s.id}`}>Scene description</Label><Textarea id={`desc-${s.id}`} maxLength={600} value={s.description} onChange={(e) => update(i, { description: e.target.value })} placeholder="A sunny garden in the morning" /></div>
-                <div><Label htmlFor={`act-${s.id}`}>Character action</Label><Input id={`act-${s.id}`} maxLength={300} value={s.action} onChange={(e) => update(i, { action: e.target.value })} placeholder="Zeb waves while Zara walks towards him" />
+                <div><Label htmlFor={`act-${s.id}`}>Character action</Label><Input id={`act-${s.id}`} maxLength={300} value={s.action} onChange={(e) => update(i, { action: e.target.value })} placeholder="The fox waves while the rabbit walks towards him" />
                   {mode === "exact" && <p className="mt-1 text-xs text-muted-foreground">Exact mode keeps the artwork still and moves the camera. Choose AI animation for actions like walking or waving.</p>}</div>
-                <div><Label htmlFor={`nar-${s.id}`}>Narration or dialogue</Label><Textarea id={`nar-${s.id}`} maxLength={1000} value={s.narration} onChange={(e) => update(i, { narration: e.target.value })} placeholder="One sunny morning, Zeb and Zara went exploring." /></div>
+                <div><Label htmlFor={`nar-${s.id}`}>Narration or dialogue</Label><Textarea id={`nar-${s.id}`} maxLength={1000} value={s.narration} onChange={(e) => update(i, { narration: e.target.value })} placeholder="One sunny morning, the two friends went exploring." /></div>
                 <div className="grid grid-cols-2 gap-3">
                   <div><Label htmlFor={`dur-${s.id}`}>Length (Seconds)</Label><Input id={`dur-${s.id}`} type="number" min={3} max={10} value={s.seconds} onChange={(e) => update(i, { seconds: Math.min(10, Math.max(3, Number(e.target.value) || 6)) })} /></div>
                   <div><Label htmlFor={`cam-${s.id}`}>Camera movement</Label><select id={`cam-${s.id}`} className={sel} value={s.camera} disabled={mode === "ai"} onChange={(e) => update(i, { camera: e.target.value })}>
