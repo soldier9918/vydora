@@ -42,6 +42,7 @@ import CookieBanner from "@/components/consent/CookieBanner";
 import GoogleAdsTracker from "@/components/consent/GoogleAdsTracker";
 import CreditNoticeHost from "@/components/CreditNoticeHost";
 import { CurrencyPreviewProvider } from "@/components/CurrencyPreview";
+import ConversionJourneyTracker from "@/components/ConversionJourneyTracker";
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -56,6 +57,7 @@ const App = () => (
           <ScrollToTop />
           <RouteSeo />
           <GoogleAdsTracker />
+          <ConversionJourneyTracker />
           <CookieBanner />
           <Suspense fallback={<div className="min-h-screen" />}>
           <Routes>

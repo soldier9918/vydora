@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { TOP_UP_AMOUNTS, autoTopUpSchema, creditsFor, gbpAmount } from "@/lib/topups";
 import { ConvertedPrice } from "@/components/CurrencyPreview";
+import { journeyContext, recordJourney } from "@/lib/conversionTracking";
 
 const initial = { enabled: false, threshold: "20", amount: "10", limitEnabled: false, monthlyLimit: "50" };
 const money = (value: number) => new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", maximumFractionDigits: 2 }).format(value);
@@ -50,7 +51,9 @@ export default function TopUpSettings() {
   const pay = async () => {
     if (!purchase.success || paying) return;
     setPaying(true);
-    const res = await supabase.functions.invoke("create-checkout", { body: { amount_gbp: purchase.data } });
+    void recordJourney("topup_button_clicked", "topup", Math.round(purchase.data * 100));
+    window.__lovableEvents?.track?.("project.topup_button_clicked", { product: "topup", amount_pence: Math.round(purchase.data * 100) });
+    const res = await supabase.functions.invoke("create-checkout", { body: { amount_gbp: purchase.data, analytics: journeyContext() } });
     const message = (res.data as { error?: string } | null)?.error ?? res.error?.message ?? "Couldn't start the payment. Please try again.";
     if (res.error || !(res.data as { url?: string } | null)?.url) {
       setPaying(false);

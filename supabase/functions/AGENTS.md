@@ -5,5 +5,6 @@
 - Billing history is read live from Stripe (`billing-history`) via the server-stored customer id; records carry `ledger_keys` to match credit lines. Why: invoices stay authoritative, owner-scoped.
 - Plan changes: Vydora-only portal config (`customer-portal`); upgrades immediate (grant new minus old), downgrades at period end. Why: one allowance per cycle.
 - Pending plan changes: live via `subscription-status`.
+- Conversion analytics uses isolated conversion tables, explicit analytics consent and advertising consent for click IDs; verified Stripe observers cannot fail payment/credit handlers. Admin reporting and read-only history sync require server role plus AAL2. Why: analytics must never authorise payments or weaken privacy.
 - Refunds/disputes reverse credits proportionally (`_shared/refunds.ts`), idempotent, capped at balance; won disputes restore. Why: no negative balances.
 - Live activation: one-time admin `activate-live-billing` (checks, typed confirm, audited); owner sets STRIPE_MODE. Why: both switches must agree.

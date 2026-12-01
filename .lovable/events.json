@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "events": {
+    "project.subscription_plan_selected": {
+      "event_schema_version": 1,
+      "description": "A visitor selects Creator or Pro for purchase.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "product": {
+            "enum": [
+              "creator",
+              "pro"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "product"
+        ],
+        "type": "object"
+      }
+    },
+    "project.topup_button_clicked": {
+      "event_schema_version": 2,
+      "description": "A visitor chooses the credit top-up purchase action.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "amount_pence": {
+            "minimum": 500,
+            "type": "integer"
+          },
+          "product": {
+            "enum": [
+              "topup"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "product"
+        ],
+        "type": "object"
+      }
+    }
+  }
+}

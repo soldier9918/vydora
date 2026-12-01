@@ -3,6 +3,7 @@ import { adminClient } from "../_shared/common.ts";
 import { stripe, PLANS, LIVE, WEBHOOK_SECRET, billingBlocked } from "../_shared/stripe.ts";
 import { reversalFor } from "../_shared/refunds.ts";
 import { paidNetPence } from "../_shared/paidValue.ts";
+import { observeStripeEvent, safeObservation } from "../_shared/conversionAnalytics.ts";
 
 const db = adminClient();
 const ok = (msg = "ok") => new Response(msg, { status: 200 });
@@ -133,7 +134,7 @@ Deno.serve(async (req) => {
   if (blocked) { console.error("stripe-webhook blocked:", blocked); return new Response("Billing unavailable", { status: 503 }); }
 
   const { data: seen } = await db.from("processed_stripe_events").select("event_id").eq("event_id", event.id).maybeSingle();
-  if (seen) return ok("duplicate");
+  if (seen) { await safeObservation(() => observeStripeEvent(event)); return ok("duplicate"); }
 
   try {
     switch (event.type) {
@@ -195,5 +196,6 @@ Deno.serve(async (req) => {
     return new Response("Processing failed", { status: 500 }); // Stripe will retry
   }
   await db.from("processed_stripe_events").insert({ event_id: event.id, event_type: event.type });
+  await safeObservation(() => observeStripeEvent(event));
   return ok();
 });

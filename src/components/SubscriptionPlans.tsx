@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useAccount } from "@/lib/account";
 import { FREE_VOICES, FREE_MAX_SECONDS, FREE_MAX_SCENES } from "@/lib/tiers";
 import { ConvertedPrice } from "@/components/CurrencyPreview";
+import { journeyContext, recordJourney } from "@/lib/conversionTracking";
 
 const FREE_MINUTES = FREE_MAX_SECONDS / 60;
 
@@ -90,7 +91,11 @@ export default function SubscriptionPlans() {
 
   const go = async (fn: "create-checkout" | "customer-portal", key: string, body?: object) => {
     setBusy(key);
-    const { data, error } = await supabase.functions.invoke(fn, { body: body ?? {} });
+    if (fn === "create-checkout" && (key === "creator" || key === "pro")) {
+      void recordJourney("subscription_plan_selected", key, key === "creator" ? 1900 : 4900);
+      window.__lovableEvents?.track?.("project.subscription_plan_selected", { product: key });
+    }
+    const { data, error } = await supabase.functions.invoke(fn, { body: fn === "create-checkout" ? { ...body, analytics: journeyContext() } : body ?? {} });
     if (error || !data?.url) {
       let msg = "Something went wrong. Please try again.";
       try { msg = (await (error as { context?: Response })?.context?.json())?.error ?? data?.error ?? msg; } catch { /* keep default */ }

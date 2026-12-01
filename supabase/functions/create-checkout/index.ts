@@ -1,6 +1,7 @@
 import { z } from "npm:zod@3";
 import { corsHeaders, json, getUserClient, adminClient } from "../_shared/common.ts";
 import { stripe, TIER_PRICE, returnOrigin, TOPUP_CREDITS_PER_GBP, LIVE, billingBlocked } from "../_shared/stripe.ts";
+import { observeCheckout, safeObservation } from "../_shared/conversionAnalytics.ts";
 
 const Body = z.union([
   z.object({ plan: z.enum(["creator", "pro"]) }),
@@ -19,7 +20,8 @@ Deno.serve(async (req) => {
   try {
     const auth = await getUserClient(req);
     if (!auth) return json({ error: "Please sign in first." }, 401);
-    const parsed = Body.safeParse(await req.json().catch(() => ({})));
+    const incoming = await req.json().catch(() => ({}));
+    const parsed = Body.safeParse(incoming);
     if (!parsed.success) return json({ error: "Choose a plan or enter a top-up amount." }, 400);
     const db = adminClient();
     const userId = auth.user.id;
@@ -67,6 +69,7 @@ Deno.serve(async (req) => {
         tax_id_collection: { enabled: true },
         ...urls,
       });
+      await safeObservation(() => observeCheckout(session, userId, "topup", incoming.analytics));
       return json({ url: session.url, credits });
     }
 
@@ -82,6 +85,7 @@ Deno.serve(async (req) => {
       tax_id_collection: { enabled: true },
       ...urls,
     });
+    await safeObservation(() => observeCheckout(session, userId, parsed.data.plan, incoming.analytics));
     return json({ url: session.url });
   } catch (e) {
     console.error("create-checkout", e);

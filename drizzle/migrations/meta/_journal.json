@@ -512,6 +512,27 @@
       "when": 1796056733843,
       "tag": "0072_security_hardening_admin_mfa_clip_jobs",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1796093637950,
+      "tag": "0073_conversion_funnel_analytics",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1796093866217,
+      "tag": "0074_conversion_analytics_retention",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1796094111829,
+      "tag": "0075_conversion_attribution_withdrawal",
+      "breakpoints": true
     }
   ]
 }

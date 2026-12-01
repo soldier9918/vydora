@@ -9,6 +9,7 @@ import ProfileMenu, { planLabel } from "@/components/ProfileMenu";
 import AdminTesting from "@/components/AdminTesting";
 import { CurrencyPicker } from "@/components/CurrencyPreview";
 import AnnouncementBanner from "@/components/announcements/AnnouncementBanner";
+import { recordJourney } from "@/lib/conversionTracking";
 
 export function Logo({ name = "Vydora" }: { name?: string }) {
   return (
@@ -36,6 +37,8 @@ export default function SiteHeader() {
 
   // From Billing itself the hash link would be a no-op, so scroll by hand.
   const onTopUpClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    void recordJourney("topup_button_clicked", "topup");
+    window.__lovableEvents?.track?.("project.topup_button_clicked", { product: "topup" });
     if (pathname !== "/billing") return;
     e.preventDefault();
     scrollToSection("top-ups", "smooth");

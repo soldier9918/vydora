@@ -50,3 +50,10 @@
 - [x] Add homepage sample button using a 20 Seconds excerpt of the approved Antarctic fish video; all five videos play on desktop and mobile, close stops playback, no overflow or runtime errors.
 - [x] Show an accurate £5 / 125-credit breakdown on Pricing, without implying paid features are unlocked (720p Free; 1080p Pro).
 - [x] Verify signed-out signup, signed-in draft recovery, pricing links and desktop/mobile layout; 37 relevant tests passed, no AI spend or payments. Mobile visitor banner excluded.
+
+# Conversion analytics
+- [x] Add isolated event, attribution and payment analytics with admin-only reporting and historical reconstruction: 87 registrations and 9 ledger-proven payment rows, unknown historical money left unknown.
+- [x] Instrument consented pricing and purchase actions; observe existing Stripe checkout/webhook without changing awards.
+- [x] Add conversion funnel, trends, sources and individual journeys to Admin Analytics.
+- [x] Test deduplication, payment exclusions, consent and unchanged billing: 444 tests passed; real signed-in pricing/top-up tracking, refresh deduplication and anonymous/admin-without-MFA denial verified; ledger baseline unchanged at 571 rows / 7,408 total credits, 7 subscriptions and 31 Stripe event records.
+- [ ] Verify complete dashboard and initial read-only Stripe historical sync after administrator authenticator verification (blocked by AAL2; no bypass). New signup/payment/generation full live journey remains unverified without an authorised test action; no live payment or AI generation initiated.

@@ -10,6 +10,7 @@ import { MIN_SCENES, MAX_SCENES } from "@/lib/sceneCount";
 import { CurrencySelector, ConvertedPrice } from "@/components/CurrencyPreview";
 import { STARTER_TOPUP_GBP, STARTER_TOPUP_CREDITS, STARTER_VIDEO_RANGE } from "@/lib/topUpPreview";
 import { Check, ArrowRight } from "lucide-react";
+import { recordJourney } from "@/lib/conversionTracking";
 
 const MENU = [
   { label: "Write the script", credits: CREDIT_COSTS.script, note: "Once per video" },
@@ -59,7 +60,7 @@ export default function Pricing() {
           <div className="flex flex-col items-start gap-3 sm:items-end">
             <p className="font-display text-4xl font-extrabold">£{STARTER_TOPUP_GBP}</p>
             <ConvertedPrice gbp={STARTER_TOPUP_GBP} />
-            <Button asChild><Link to="/billing?topup=5#top-ups">Top up £5<ArrowRight aria-hidden="true" className="h-4 w-4" /></Link></Button>
+            <Button asChild><Link to="/billing?topup=5#top-ups" onClick={() => { void recordJourney("topup_button_clicked", "topup", 500); window.__lovableEvents?.track?.("project.topup_button_clicked", { product: "topup", amount_pence: 500 }); }}>Top up £5<ArrowRight aria-hidden="true" className="h-4 w-4" /></Link></Button>
           </div>
         </section>
 
@@ -124,6 +125,7 @@ export default function Pricing() {
                 <Link
                   key={p.name}
                   to={p.to}
+                  onClick={() => { const tier = p.name === "Pro" ? "pro" : "creator"; void recordJourney("subscription_plan_selected", tier); window.__lovableEvents?.track?.("project.subscription_plan_selected", { product: tier }); }}
                   className={`group ${card} transition-colors hover:border-primary/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
                 >
                   {body}

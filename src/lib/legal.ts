@@ -30,6 +30,7 @@ export const LEGAL_DOCS: LegalDoc[] = [
           "Your work: video titles, the ideas you type in, scripts, scene text, and the settings you choose (visual style, voice, captions, font, colour, size, format).",
           "Generated files: the pictures, voiceover audio, thumbnails and exported videos created for your projects.",
           "Technical information: browser and device details, and basic logs such as when a generation job starts, finishes or fails, so we can spot and fix problems.",
+          "With analytics consent, we record pricing visits and purchase-button choices against a random session identifier, linked to your account when signed in, so we can understand where customers stop before payment. Campaign parameters are retained where available; advertising click identifiers are kept only with advertising consent. Declining leaves these details unknown. Authorised administrators can see customer journeys, but no payment card details are stored by this feature.",
         ],
       },
       {
@@ -108,6 +109,7 @@ export const LEGAL_DOCS: LegalDoc[] = [
           "Your projects, scenes and generated files are kept until you delete them, or until you ask us to close your account.",
           "Deleting a video removes its scenes and generated files from storage.",
           "We keep minimal records for accounting and abuse-prevention where the law or a legitimate business reason requires it.",
+          "Consented purchase-journey behaviour and campaign attribution are retained for 90 days. Registration, verified payment, refund and completed-generation records follow our account and accounting retention practices. Cookie settings can withdraw future tracking and clear the current session's behavioural attribution.",
         ],
       },
       {

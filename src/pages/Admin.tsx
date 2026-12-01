@@ -16,6 +16,7 @@ import AdminAnnouncementsPanel from "@/components/announcements/AdminAnnouncemen
 import AdminMfaGate from "@/components/AdminMfaGate";
 import AdminFailedExportsPanel from "@/components/AdminFailedExportsPanel";
 import AdminCostsPanel from "@/components/AdminCostsPanel";
+import AdminConversionPanel from "@/components/AdminConversionPanel";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const fmt = (d?: string | null) => (d ? new Date(d).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : "—");
@@ -164,6 +165,7 @@ export default function Admin() {
             <TabsTrigger value="failed-downloads">Failed downloads</TabsTrigger>
             <TabsTrigger value="ledger">Credit activity</TabsTrigger>
             <TabsTrigger value="payments">Payments</TabsTrigger>
+            <TabsTrigger value="analytics">Analytics → Conversion Funnel</TabsTrigger>
             <TabsTrigger value="costs">Costs</TabsTrigger>
             <TabsTrigger value="coupons">Coupons</TabsTrigger>
             <TabsTrigger value="announcements">Announcements</TabsTrigger>
@@ -284,6 +286,7 @@ export default function Admin() {
 
           <TabsContent value="golive"><GoLivePanel /></TabsContent>
           <TabsContent value="costs"><AdminCostsPanel /></TabsContent>
+          <TabsContent value="analytics"><AdminConversionPanel /></TabsContent>
           <TabsContent value="failed-downloads"><AdminFailedExportsPanel /></TabsContent>
           <TabsContent value="community"><AdminCommunityPanel /></TabsContent>
           <TabsContent value="announcements"><AdminAnnouncementsPanel /></TabsContent>

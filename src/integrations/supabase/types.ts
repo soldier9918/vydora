@@ -423,6 +423,162 @@ export type Database = {
         }
         Relationships: []
       }
+      conversion_checkouts: {
+        Row: {
+          amount_pence: number | null
+          created_at: string
+          currency: string | null
+          expires_at: string | null
+          first_touch: Json | null
+          id: string
+          latest_touch: Json | null
+          livemode: boolean
+          origin: string
+          product: string
+          session_id: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          amount_pence?: number | null
+          created_at?: string
+          currency?: string | null
+          expires_at?: string | null
+          first_touch?: Json | null
+          id: string
+          latest_touch?: Json | null
+          livemode: boolean
+          origin?: string
+          product: string
+          session_id?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          amount_pence?: number | null
+          created_at?: string
+          currency?: string | null
+          expires_at?: string | null
+          first_touch?: Json | null
+          id?: string
+          latest_touch?: Json | null
+          livemode?: boolean
+          origin?: string
+          product?: string
+          session_id?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      conversion_events: {
+        Row: {
+          amount_pence: number | null
+          event_key: string
+          event_name: string
+          id: string
+          occurred_at: string
+          origin: string
+          product: string | null
+          session_id: string | null
+          user_id: string | null
+        }
+        Insert: {
+          amount_pence?: number | null
+          event_key: string
+          event_name: string
+          id?: string
+          occurred_at?: string
+          origin?: string
+          product?: string | null
+          session_id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          amount_pence?: number | null
+          event_key?: string
+          event_name?: string
+          id?: string
+          occurred_at?: string
+          origin?: string
+          product?: string | null
+          session_id?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      conversion_payments: {
+        Row: {
+          amount_pence: number | null
+          billing_reason: string | null
+          checkout_id: string | null
+          currency: string | null
+          disputed_pence: number
+          id: string
+          livemode: boolean
+          origin: string
+          paid_at: string
+          payment_intent_id: string | null
+          product: string
+          refunded_pence: number
+          user_id: string
+        }
+        Insert: {
+          amount_pence?: number | null
+          billing_reason?: string | null
+          checkout_id?: string | null
+          currency?: string | null
+          disputed_pence?: number
+          id: string
+          livemode: boolean
+          origin?: string
+          paid_at: string
+          payment_intent_id?: string | null
+          product: string
+          refunded_pence?: number
+          user_id: string
+        }
+        Update: {
+          amount_pence?: number | null
+          billing_reason?: string | null
+          checkout_id?: string | null
+          currency?: string | null
+          disputed_pence?: number
+          id?: string
+          livemode?: boolean
+          origin?: string
+          paid_at?: string
+          payment_intent_id?: string | null
+          product?: string
+          refunded_pence?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      conversion_sessions: {
+        Row: {
+          first_touch: Json | null
+          id: string
+          latest_touch: Json | null
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          first_touch?: Json | null
+          id: string
+          latest_touch?: Json | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          first_touch?: Json | null
+          id?: string
+          latest_touch?: Json | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       coupon_codes: {
         Row: {
           active: boolean
@@ -1316,6 +1472,10 @@ export type Database = {
         Returns: undefined
       }
       admin_community_report_done: { Args: { _id: string }; Returns: undefined }
+      admin_conversion_funnel: {
+        Args: { _from: string; _to: string }
+        Returns: Json
+      }
       admin_coupons: {
         Args: never
         Returns: {
@@ -1666,6 +1826,18 @@ export type Database = {
       live_activation_ready: { Args: never; Returns: Json }
       narration_total_char_limit: { Args: { _video: string }; Returns: number }
       new_referral_code: { Args: never; Returns: string }
+      purge_conversion_behaviour: { Args: never; Returns: undefined }
+      record_conversion_action: {
+        Args: {
+          _amount?: number
+          _event: string
+          _first?: Json
+          _latest?: Json
+          _product?: string
+          _session: string
+        }
+        Returns: undefined
+      }
       redeem_coupon: { Args: { _code: string }; Returns: string }
       refund_credits: {
         Args: { _amount: number; _reason: string; _user: string }
