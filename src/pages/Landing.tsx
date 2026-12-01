@@ -4,6 +4,7 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import { useAuth } from "@/hooks/useAuth";
 import BlackFridayHero from "@/components/BlackFridayHero";
+import { BLACK_FRIDAY_HERO, INITIAL_HERO, heroDuration, nextHero } from "@/lib/heroRotation";
 import HeroBackground from "@/components/HeroBackground";
 import HeroReel from "@/components/HeroReel";
 import HeroDotLogo from "@/components/HeroDotLogo";
@@ -68,21 +69,15 @@ export default function Landing() {
   const { user } = useAuth();
   const cta = user ? "/create" : "/auth?mode=signup";
   const [sample, setSample] = useState<VideoSample | null>(null);
-  // the Black Friday deal panel plays for 5 seconds, then the normal hero takes over
-  const [deal, setDeal] = useState(true);
-  // 0 = VYDORA in dots, 1 = dot grid, 2 = thumbnail reel, 3 = AI studio
-  const [mode, setMode] = useState(2);
+  // Black Friday participates in the same repeating rotation as the other heroes.
+  const [mode, setMode] = useState(INITIAL_HERO);
+  const deal = mode === BLACK_FRIDAY_HERO;
   const headRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const id = window.setTimeout(() => setDeal(false), 5000);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches && !deal) return;
+    const id = window.setTimeout(() => setMode(nextHero), heroDuration(mode));
     return () => clearTimeout(id);
-  }, []);
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const secs = [12000, 8000, 8000, 9000, 9000];
-    const id = window.setTimeout(() => setMode((m) => (m + 1) % 5), secs[mode]);
-    return () => clearTimeout(id);
-  }, [mode]);
+  }, [mode, deal]);
   return (
     <div className="min-h-screen">
       <SiteHeader />
