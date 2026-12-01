@@ -1,3 +1,10 @@
+import w1 from "@/assets/autopilot/week-1.jpg.asset.json";
+import w2 from "@/assets/autopilot/week-2.jpg.asset.json";
+import w3 from "@/assets/autopilot/week-3.jpg.asset.json";
+import w4 from "@/assets/autopilot/week-4.jpg.asset.json";
+import w5 from "@/assets/autopilot/week-5.jpg.asset.json";
+import w6 from "@/assets/autopilot/week-6.jpg.asset.json";
+import w7 from "@/assets/autopilot/week-7.jpg.asset.json";
 import { CalendarClock, CheckCircle2, Clapperboard, Lightbulb, Rocket, Youtube } from "lucide-react";
 
 const ORBIT = [
@@ -8,13 +15,13 @@ const ORBIT = [
 ];
 
 const WEEK = [
-  { day: "Mon", time: "9:00", title: "Myths of the deep sea", status: "Live", tone: "bg-primary" },
-  { day: "Tue", time: "18:00", title: "5 habits that change your mornings", status: "Making", tone: "bg-tools-orange" },
-  { day: "Wed", time: "12:30", title: "The lost cities of the Amazon", status: "Planned", tone: "bg-tools-sky" },
-  { day: "Thu", time: "17:00", title: "How bees talk to each other", status: "Planned", tone: "bg-tools-lilac" },
-  { day: "Fri", time: "20:00", title: "Weekend space facts", status: "Planned", tone: "bg-tools-pink" },
-  { day: "Sat", time: "10:00", title: "Cheap meals that taste fancy", status: "Planned", tone: "bg-tools-sky" },
-  { day: "Sun", time: "15:00", title: "History's luckiest escapes", status: "Planned", tone: "bg-tools-orange" },
+  { day: "Mon", time: "9:00", img: w1.url, title: "Myths of the deep sea", status: "Live", tone: "bg-primary" },
+  { day: "Tue", time: "18:00", img: w2.url, title: "5 habits that change your mornings", status: "Making", tone: "bg-tools-orange" },
+  { day: "Wed", time: "12:30", img: w3.url, title: "The lost cities of the Amazon", status: "Planned", tone: "bg-tools-sky" },
+  { day: "Thu", time: "17:00", img: w4.url, title: "How bees talk to each other", status: "Planned", tone: "bg-tools-lilac" },
+  { day: "Fri", time: "20:00", img: w5.url, title: "Weekend space facts", status: "Planned", tone: "bg-tools-pink" },
+  { day: "Sat", time: "10:00", img: w6.url, title: "Cheap meals that taste fancy", status: "Planned", tone: "bg-tools-sky" },
+  { day: "Sun", time: "15:00", img: w7.url, title: "History's luckiest escapes", status: "Planned", tone: "bg-tools-orange" },
 ];
 
 export default function AutopilotHero() {
@@ -75,7 +82,9 @@ export default function AutopilotHero() {
         <div className="marquee marquee-mask mt-3 overflow-hidden">
           <div className="marquee-track animate-marquee-left flex gap-3 py-1">
             {row.map((d, i) => (
-              <div key={i} aria-hidden={i >= WEEK.length || undefined} className="w-56 shrink-0 rounded-2xl border border-border bg-card p-4">
+              <div key={i} aria-hidden={i >= WEEK.length || undefined} className="w-60 shrink-0 overflow-hidden rounded-2xl border border-border bg-card">
+                <div className="relative aspect-video overflow-hidden"><img src={d.img} alt="" loading="lazy" className="h-full w-full object-cover" /><span className="absolute bottom-2 right-2 rounded bg-background/85 px-1.5 text-[10px] font-bold">0:45</span></div>
+                <div className="p-4">
                 <div className="flex items-center justify-between">
                   <span className="font-display text-2xl font-extrabold">{d.day}</span>
                   <span className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold text-background ${d.tone}`}>{d.status}</span>
@@ -83,6 +92,7 @@ export default function AutopilotHero() {
                 <p className="mt-1 text-xs text-muted-foreground">{d.time}</p>
                 <p className="mt-3 text-sm font-bold leading-snug">{d.title}</p>
                 <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted"><div className={`h-full ${d.tone}`} style={{ width: d.status === "Live" ? "100%" : d.status === "Making" ? "60%" : "15%" }} /></div>
+                </div>
               </div>
             ))}
           </div>
