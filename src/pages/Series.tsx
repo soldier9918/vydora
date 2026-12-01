@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Layers, Loader2, Sparkles, ExternalLink } from "lucide-react";
+import { Loader2, Sparkles, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
+import SeriesHero from "@/components/series/SeriesHero";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import { Button } from "@/components/ui/button";
@@ -139,11 +140,10 @@ function SeriesEditor({ userId }: { userId: string | undefined }) {
   return (
     <div className="min-h-screen">
       <SiteHeader />
-      <main className="container max-w-4xl py-12">
-        <div className="flex items-center gap-3"><Layers className="h-8 w-8 text-primary" /><h1 className="text-4xl font-extrabold">Series generator</h1></div>
-        <p className="mt-2 text-muted-foreground">Enter a broad topic and Vydora plans a 3 or 5-part series with the same tone, narrator and visual style in every episode.</p>
+      <main className="container max-w-5xl py-10">
+        <SeriesHero current={topic} onPick={(t) => { setTopic(t); document.getElementById("series-topic")?.focus(); }} />
 
-        <section className="mt-8 space-y-4 rounded-xl border border-border bg-card p-5">
+        <section id="series-form" className="mt-8 scroll-mt-24 space-y-4 rounded-xl border border-border bg-card p-5">
           <div><Label htmlFor="series-topic">Series topic</Label><Textarea id="series-topic" value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="e.g. The Cold War" maxLength={300} className="mt-1" /></div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div><Label>Episodes</Label>
