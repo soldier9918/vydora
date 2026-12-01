@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { DEFAULT_SETTINGS, type AmbientCategory, type TrackSettings } from "./ambient";
+import { AMBIENT_STARTERS, ambientStarterUrl } from "./ambientStarters";
 
 export type LibrarySound = { id: string; title: string; category: AmbientCategory; description: string; tags: string[]; audio_path: string; duration_seconds: number; is_public: boolean; disabled: boolean };
 export type MySound = { id: string; name: string; audio_path: string; duration_seconds: number; size_bytes: number; settings: TrackSettings };
@@ -10,7 +11,11 @@ export type MySound = { id: string; name: string; audio_path: string; duration_s
 export async function soundUrls(paths: string[]) {
   const map: Record<string, string> = {};
   if (!paths.length) return map;
-  const own = paths.filter((p) => !p.startsWith("library/"));
+  for (const path of paths) {
+    const starter = ambientStarterUrl(path);
+    if (starter) map[path] = starter;
+  }
+  const own = paths.filter((p) => !p.startsWith("library/") && !p.startsWith("starter/"));
   const lib = paths.filter((p) => p.startsWith("library/"));
   if (own.length) {
     const { data } = await supabase.storage.from("ambient-sounds").createSignedUrls(own, 3600);
@@ -35,7 +40,7 @@ export function useLibrarySounds() {
     const { data, error } = await supabase.from("ambient_library_sounds").select("id, title, category, description, tags, audio_path, duration_seconds, is_public, disabled")
       .eq("is_public", true).eq("disabled", false).order("title");
     if (error) throw error;
-    return (data ?? []) as LibrarySound[];
+    return [...AMBIENT_STARTERS, ...((data ?? []) as LibrarySound[])].sort((a, b) => a.title.localeCompare(b.title));
   } });
 }
 

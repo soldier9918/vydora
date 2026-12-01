@@ -88,3 +88,8 @@
 ## Ambient Sound Studio
 - [x] Studio pages, private uploads with server file checks, admin library with licence gate, multi-layer mixer, free in-browser render (up to 10 Minutes)
 - [ ] Admin to upload and publish licensed library sounds (waits on the recordings)
+
+# Ambient starter recordings
+- [x] Source eight CC0 ambient recordings and retain licence provenance.
+- [x] Add eight playable starter MP3s alongside the existing managed library without changing private uploads.
+- [x] Verify all eight real audio previews, two-track mixing, saving and reopening on desktop/mobile; 9 tests pass and build OK.
