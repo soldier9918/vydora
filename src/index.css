@@ -219,3 +219,11 @@
 @media (prefers-reduced-motion: reduce) {
   .billing-moving-grid, .billing-balance { animation: none; }
 }
+
+@layer utilities {
+  @keyframes create-scan { from { left: 0%; } to { left: 100%; } }
+  .create-playhead { animation: create-scan 6s linear infinite; }
+  @keyframes create-blink { 50% { opacity: 0; } }
+  .create-caret { animation: create-blink 1s steps(1) infinite; }
+  @media (prefers-reduced-motion: reduce) { .create-playhead, .create-caret { animation: none; } }
+}
