@@ -166,7 +166,23 @@ export default function CreateHero({ onPick, current }: { onPick: (topic: string
                     <span className="absolute bottom-6 left-[16%] max-w-[60%] -rotate-3 font-display text-2xl font-black uppercase leading-none text-background [text-shadow:0_2px_0_hsl(var(--foreground))]">{idea.label}</span>
                   </div>
                 )}
-                {v === 1 && (
+                {idea.label === "Travel" && (
+                  <div className="relative p-5 pb-0">
+                    <span className="absolute right-4 top-3 z-10 grid h-16 w-16 rotate-12 place-items-center rounded-full border-2 border-dashed border-foreground text-center text-[9px] font-black uppercase leading-tight text-foreground">Tokyo<br />24 hrs</span>
+                    <div className="-rotate-2 overflow-hidden rounded-2xl bg-background text-foreground transition-transform duration-500 group-hover:rotate-0">
+                      <div className="relative h-36 overflow-hidden">
+                        <img src={idea.img} alt="Tokyo at night" loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
+                        <span className="absolute left-3 top-3 rounded-full bg-tools-orange px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.18em] text-accent-foreground">Boarding pass</span>
+                      </div>
+                      <div className="flex items-center justify-between gap-3 border-t-2 border-dashed border-border px-4 py-3">
+                        <div><p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">From</p><p className="font-display text-xl font-black">LDN</p></div>
+                        <div className="flex flex-1 items-center gap-1 text-tools-orange"><span className="h-px flex-1 border-t-2 border-dotted border-current" /><Plane className="h-4 w-4 motion-safe:animate-[float_3s_ease-in-out_infinite]" /><span className="h-px flex-1 border-t-2 border-dotted border-current" /></div>
+                        <div className="text-right"><p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">To</p><p className="font-display text-xl font-black">TYO</p></div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                {v === 1 && idea.label !== "Travel" && (
                   <div className="p-5 pb-0">
                     <div className="overflow-hidden rounded-2xl border border-foreground/20 bg-foreground p-3">
                       <div className="mb-3 flex items-center justify-between text-[10px] font-extrabold uppercase tracking-[0.18em] text-background">
