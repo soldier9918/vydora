@@ -4,12 +4,12 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 
 const TOOLS = [
-  { to: "/create", name: "Create Video", blurb: "Turn an idea into a narrated video.", icon: Clapperboard },
-  { to: "/from-url", name: "Article to Video", blurb: "Paste a link and get a video from it.", icon: Link2 },
-  { to: "/series", name: "Series", blurb: "Plan a run of episodes with one look.", icon: Layers },
-  { to: "/autopilot", name: "Autopilot", blurb: "Schedule videos to be made for you.", icon: CalendarClock },
-  { to: "/character-studio", name: "Character Studio", blurb: "Put your own characters in every scene.", icon: UserRound },
-  { to: "/ambient-studio", name: "Ambient Sound Studio", blurb: "Relaxing sound videos with no narrator.", icon: Waves },
+  { to: "/create", name: "Create Video", blurb: "Describe your idea and get a full video — script, scenes, narration and music — ready to publish.", icon: Clapperboard },
+  { to: "/from-url", name: "Article to Video", blurb: "Paste a link to an article or blog post and Vydora turns it into a narrated video with scenes.", icon: Link2 },
+  { to: "/series", name: "Series", blurb: "Plan a run of episodes that share the same look and tone, then create them one by one.", icon: Layers },
+  { to: "/autopilot", name: "Autopilot", blurb: "Set a schedule and Vydora plans and makes videos for you automatically.", icon: CalendarClock },
+  { to: "/character-studio", name: "Character Studio", blurb: "Create your own characters and place them in every scene of your videos.", icon: UserRound },
+  { to: "/ambient-studio", name: "Ambient Sound Studio", blurb: "Make calming videos with rain, forest or ocean sounds — no narrator needed.", icon: Waves },
 ];
 
 export default function AllTools() {
