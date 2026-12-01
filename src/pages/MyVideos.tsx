@@ -133,9 +133,12 @@ export default function MyVideos() {
             <h1 className="text-4xl font-extrabold">My videos</h1>
             <p className="mt-2 text-muted-foreground">Everything you have made with Vydora. Open one to edit, export or remix it.</p>
           </div>
-          <Button asChild className="shrink-0">
-            <Link to="/create" className="inline-flex items-center gap-1.5"><Plus className="h-4 w-4" />Create video</Link>
-          </Button>
+          <div className="flex shrink-0 gap-2">
+            <Button asChild variant="outline"><Link to="/ambient-studio">Ambient Sound Studio</Link></Button>
+            <Button asChild>
+              <Link to="/create" className="inline-flex items-center gap-1.5"><Plus className="h-4 w-4" />Create video</Link>
+            </Button>
+          </div>
         </div>
 
         {account && !account.pro && account.balance === 0 && <section className="mt-6 border-y border-border py-6">

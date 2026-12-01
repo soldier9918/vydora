@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { poundsFor, gbp } from "@/lib/paymentValue";
-import { Navigate } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -131,7 +131,7 @@ export default function Admin() {
             <h1 className="font-display text-3xl font-bold">Vydora control room</h1>
             <p className="text-sm text-muted-foreground">Signed in as {user?.email}. Admin controls remain available while testing a plan.</p>
           </div>
-          <Button variant="outline" onClick={refresh}>Refresh</Button>
+          <div className="flex gap-2"><Button variant="outline" asChild><Link to="/admin/ambient-sounds">Ambient sounds</Link></Button><Button variant="outline" onClick={refresh}>Refresh</Button></div>
         </div>
 
         <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">

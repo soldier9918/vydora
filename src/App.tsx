@@ -11,6 +11,10 @@ const Autopilot = lazy(() => import("@/pages/Autopilot"));
 const CharacterStudio = lazy(() => import("@/pages/character-studio/CharacterStudio"));
 const CharacterLibrary = lazy(() => import("@/pages/character-studio/CharacterLibrary"));
 const CharacterCreate = lazy(() => import("@/pages/character-studio/CharacterCreate"));
+const AmbientStudio = lazy(() => import("@/pages/ambient-studio/AmbientStudio"));
+const AmbientLibrary = lazy(() => import("@/pages/ambient-studio/AmbientLibrary"));
+const AmbientCreate = lazy(() => import("@/pages/ambient-studio/AmbientCreate"));
+const AdminAmbientSounds = lazy(() => import("@/pages/ambient-studio/AdminAmbientSounds"));
 import Feedback from "@/pages/Feedback";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import Landing from "./pages/Landing";
@@ -87,6 +91,10 @@ const App = () => (
             <Route path="/character-studio" element={<ProtectedRoute><CharacterStudio /></ProtectedRoute>} />
             <Route path="/character-studio/library" element={<ProtectedRoute><CharacterLibrary /></ProtectedRoute>} />
             <Route path="/character-studio/create" element={<ProtectedRoute><CharacterCreate /></ProtectedRoute>} />
+            <Route path="/ambient-studio" element={<ProtectedRoute><AmbientStudio /></ProtectedRoute>} />
+            <Route path="/ambient-studio/library" element={<ProtectedRoute><AmbientLibrary /></ProtectedRoute>} />
+            <Route path="/ambient-studio/create" element={<ProtectedRoute><AmbientCreate /></ProtectedRoute>} />
+            <Route path="/admin/ambient-sounds" element={<ProtectedRoute><AdminAmbientSounds /></ProtectedRoute>} />
             <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
             <Route path="/library" element={<ProtectedRoute><Library /></ProtectedRoute>} />
             <Route path="/video/:id" element={<ProtectedRoute><VideoEditor /></ProtectedRoute>} />

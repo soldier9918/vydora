@@ -84,3 +84,7 @@
 - [x] Verify desktop/mobile cancelled and confirmed returns, both payment checks and explicit generation click; 526 tests passed, no real payments, credit changes or AI spend.
 
 - [x] Character Studio (upload, library, storyboard, exact/AI modes, click-only payment prompt)
+
+## Ambient Sound Studio
+- [x] Studio pages, private uploads with server file checks, admin library with licence gate, multi-layer mixer, free in-browser render (up to 10 Minutes)
+- [ ] Admin to upload and publish licensed library sounds (waits on the recordings)

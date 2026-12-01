@@ -105,6 +105,153 @@ export type Database = {
         }
         Relationships: []
       }
+      ambient_config: {
+        Row: {
+          id: boolean
+          max_sound_minutes: number
+          max_upload_mb: number
+          updated_at: string
+          user_storage_mb: number
+        }
+        ComputedFields: never
+        Insert: {
+          id?: boolean
+          max_sound_minutes?: number
+          max_upload_mb?: number
+          updated_at?: string
+          user_storage_mb?: number
+        }
+        Update: {
+          id?: boolean
+          max_sound_minutes?: number
+          max_upload_mb?: number
+          updated_at?: string
+          user_storage_mb?: number
+        }
+        Relationships: []
+      }
+      ambient_library_sounds: {
+        Row: {
+          audio_path: string
+          category: string
+          content_type: string
+          created_at: string
+          description: string
+          disabled: boolean
+          duration_seconds: number
+          id: string
+          is_public: boolean
+          size_bytes: number
+          tags: string[]
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          audio_path: string
+          category: string
+          content_type: string
+          created_at?: string
+          description?: string
+          disabled?: boolean
+          duration_seconds: number
+          id?: string
+          is_public?: boolean
+          size_bytes: number
+          tags?: string[]
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          audio_path?: string
+          category?: string
+          content_type?: string
+          created_at?: string
+          description?: string
+          disabled?: boolean
+          duration_seconds?: number
+          id?: string
+          is_public?: boolean
+          size_bytes?: number
+          tags?: string[]
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      ambient_projects: {
+        Row: {
+          aspect_ratio: string
+          audio_mode: string
+          background: NonNullable<Json>
+          created_at: string
+          duration_seconds: number
+          extras: NonNullable<Json>
+          id: string
+          title: string
+          tracks: NonNullable<Json>
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          aspect_ratio?: string
+          audio_mode?: string
+          background?: NonNullable<Json>
+          created_at?: string
+          duration_seconds?: number
+          extras?: NonNullable<Json>
+          id?: string
+          title?: string
+          tracks?: NonNullable<Json>
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          aspect_ratio?: string
+          audio_mode?: string
+          background?: NonNullable<Json>
+          created_at?: string
+          duration_seconds?: number
+          extras?: NonNullable<Json>
+          id?: string
+          title?: string
+          tracks?: NonNullable<Json>
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      ambient_sound_rights: {
+        Row: {
+          license_status: string
+          notes: string
+          sound_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          license_status?: string
+          notes?: string
+          sound_id: string
+          updated_at?: string
+        }
+        Update: {
+          license_status?: string
+          notes?: string
+          sound_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ambient_sound_rights_sound_id_fkey"
+            columns: ["sound_id"]
+            isOneToOne: true
+            referencedRelation: "ambient_library_sounds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       announcements: {
         Row: {
           allow_dismiss: boolean
@@ -1051,6 +1198,46 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      user_ambient_sounds: {
+        Row: {
+          audio_path: string
+          content_type: string
+          created_at: string
+          duration_seconds: number
+          id: string
+          name: string
+          rights_confirmed_at: string
+          settings: NonNullable<Json>
+          size_bytes: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          audio_path: string
+          content_type: string
+          created_at?: string
+          duration_seconds: number
+          id?: string
+          name: string
+          rights_confirmed_at: string
+          settings?: NonNullable<Json>
+          size_bytes: number
+          user_id: string
+        }
+        Update: {
+          audio_path?: string
+          content_type?: string
+          created_at?: string
+          duration_seconds?: number
+          id?: string
+          name?: string
+          rights_confirmed_at?: string
+          settings?: NonNullable<Json>
+          size_bytes?: number
+          user_id?: string
+        }
+        Relationships: []
       }
       user_brand_cards: {
         Row: {

@@ -540,6 +540,13 @@
       "when": 1796132892566,
       "tag": "0076_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1796133483535,
+      "tag": "0077_ambient_sound_studio",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,2 @@
+- Ambient Sound Studio: private `ambient-sounds` bucket (`<uid>/…`, admin `library/…`); rows are created only by the `ambient-sound` edge function after size/length/magic-byte checks; library licence lives in admin-only `ambient_sound_rights` and a trigger blocks publishing without a commercial licence. Why: users can't register unchecked files or publish unlicensed audio.
+- Ambient preview/render is real-time in-browser (Web Audio + canvas, `src/lib/ambientRender.ts`), free, capped at 10 Minutes; no AI or paid calls. Why: mixing existing audio has no infrastructure cost.
