@@ -1,100 +1,51 @@
-import { useEffect, useRef } from "react";
-import { ArrowDown, Layers, Palette, Mic, Repeat, Sparkles } from "lucide-react";
-import fishVideo from "@/assets/samples/antarctic-fish-20s.mp4.asset.json";
-import fishPoster from "@/assets/samples/antarctic-fish.jpg.asset.json";
-import ww2 from "@/assets/reel-ww2.jpg";
-import egypt from "@/assets/reel-egypt.jpg";
-import vikings from "@/assets/reel-vikings.jpg";
-import mars from "@/assets/reel-mars.jpg";
-import dino from "@/assets/reel-dino.jpg";
-import ocean from "@/assets/reel-ocean.jpg";
+import { useState } from "react";
+import { ArrowDown, ArrowRight, Check, Clapperboard, Mic, Palette, Repeat, Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import ocean from "@/assets/series/ocean.jpg.asset.json";
+import jungle from "@/assets/series/jungle.jpg.asset.json";
+import cosmos from "@/assets/series/cosmos.jpg.asset.json";
 
-const IDEAS = [
-  { label: "World War II", topic: "The biggest turning points of World War II", img: ww2 },
-  { label: "Ancient Egypt", topic: "The rise and fall of Ancient Egypt", img: egypt },
-  { label: "The Vikings", topic: "Who the Vikings really were", img: vikings },
-  { label: "Life on Mars", topic: "How humans could live on Mars", img: mars },
-  { label: "Dinosaurs", topic: "The age of the dinosaurs, from start to finish", img: dino },
-  { label: "Deep ocean", topic: "Mysteries of the deep ocean", img: ocean },
+const SEASONS = [
+  { label: "Wild discoveries", topic: "Extraordinary discoveries, from the deep ocean to lost jungle worlds and outer space", episodes: ["Below the blue", "Into the unknown", "Beyond our world"] },
+  { label: "Hidden history", topic: "Lost civilisations and the explorers who uncovered their secrets", episodes: ["The sunken city", "An empire rediscovered", "The next frontier"] },
+  { label: "Big questions", topic: "The biggest questions about our planet, life and the universe", episodes: ["What lies beneath?", "How did life begin?", "Are we alone?"] },
 ];
-
-const PERKS = [
-  { icon: Palette, title: "Same look", text: "One visual style runs through every episode.", color: "bg-tools-lilac" },
-  { icon: Mic, title: "Same narrator", text: "Viewers hear a familiar voice each time.", color: "bg-tools-pink" },
-  { icon: Repeat, title: "Binge-worthy", text: "Each episode hooks into the next one.", color: "bg-tools-orange" },
+const POSTERS = [
+  { image: ocean.url, alt: "Original cut-paper artwork of an explorer above a whale in turquoise waves", colour: "bg-tools-sky", animation: "series-poster-one" },
+  { image: jungle.url, alt: "Original cut-paper artwork of an explorer crossing into an ancient jungle", colour: "bg-accent", animation: "series-poster-two" },
+  { image: cosmos.url, alt: "Original cut-paper artwork of an astronaut beside a turquoise ringed planet", colour: "bg-tools-pink", animation: "series-poster-three" },
 ];
-
-function LoopVideo() {
-  const ref = useRef<HTMLVideoElement>(null);
-  useEffect(() => {
-    const v = ref.current;
-    if (!v || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    try { void v.play()?.catch?.(() => undefined); } catch { /* autoplay not available */ }
-  }, []);
-  return <video ref={ref} src={fishVideo.url} poster={fishPoster.url} muted loop playsInline preload="metadata" aria-label="Example episode" className="h-full w-full object-cover" />;
-}
 
 export default function SeriesHero({ onPick, current }: { onPick: (topic: string) => void; current: string }) {
-  const stack = [ww2, egypt, vikings];
+  const [selected, setSelected] = useState(0);
+  const season = SEASONS[selected] ?? SEASONS[0];
   return (
     <>
-      <section className="relative overflow-hidden rounded-[2rem] border border-border bg-card p-6 sm:p-10">
-        <div aria-hidden className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-tools-lilac/30 blur-3xl animate-pulse-glow" />
-        <div aria-hidden className="pointer-events-none absolute -bottom-28 -left-10 h-80 w-80 rounded-full bg-tools-orange/20 blur-3xl animate-pulse-glow" />
-        <div className="relative grid items-center gap-10 lg:grid-cols-[1.1fr_1fr]">
-          <div>
-            <span className="inline-flex items-center gap-2 rounded-full bg-tools-lilac px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-background">
-              <Layers className="h-3.5 w-3.5" /> Series generator
-            </span>
-            <h1 className="mt-4 font-display text-4xl font-extrabold leading-[1.05] sm:text-5xl">
-              One topic. <span className="bg-gradient-to-r from-tools-lilac via-tools-pink to-tools-orange bg-clip-text text-transparent">A whole series.</span>
-            </h1>
-            <p className="mt-4 max-w-md text-muted-foreground">Enter a broad topic and Vydora plans a 3 or 5-part series with the same tone, narrator and visual style in every episode — so viewers keep watching.</p>
-            <a href="#series-form" className="mt-6 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-extrabold text-primary-foreground transition-transform hover:-translate-y-0.5">
-              Plan my series <ArrowDown className="h-4 w-4" />
-            </a>
-          </div>
-          <div className="relative mx-auto h-64 w-full max-w-md sm:h-72">
-            {stack.map((img, i) => (
-              <div key={i} className="absolute overflow-hidden rounded-2xl border-4 border-background shadow-xl aspect-video w-[62%] transition-transform duration-500 hover:-translate-y-2"
-                style={{ left: `${i * 6}%`, top: `${i * 9}%`, transform: `rotate(${-8 + i * 4}deg)`, zIndex: i }}>
-                <img src={img} alt="" className="h-full w-full object-cover" />
-                <span className="absolute left-2 top-2 rounded-full bg-background/90 px-2 py-0.5 text-[10px] font-extrabold">EP {i + 1}</span>
-              </div>
-            ))}
-            <div className="absolute bottom-0 right-0 z-10 aspect-video w-[66%] overflow-hidden rounded-2xl border-4 border-background shadow-2xl rotate-3 animate-float">
-              <LoopVideo />
-              <span className="absolute left-2 top-2 rounded-full bg-tools-lilac px-2 py-0.5 text-[10px] font-extrabold text-background">EP 4 · playing</span>
+      <section className="relative -mx-4 overflow-hidden bg-tools-pink px-4 pb-8 pt-7 text-accent-foreground sm:mx-0 sm:px-8 sm:pt-9">
+        <div className="flex items-center justify-between gap-3 border-b border-background pb-4 text-xs font-extrabold uppercase tracking-widest"><span className="flex items-center gap-2"><Clapperboard className="h-4 w-4" />Vydora Series</span><span>One idea / many chapters</span></div>
+        <div className="relative mx-auto max-w-3xl pb-4 pt-7 text-center">
+          <h1 className="font-display text-4xl font-extrabold leading-tight tracking-normal sm:text-6xl">Series generator.<br /><span className="inline-block -rotate-2 bg-accent px-3 pb-1">Think in seasons.</span></h1>
+          <p className="mx-auto mt-5 max-w-lg text-sm font-medium leading-relaxed sm:text-base">Not just one video. A world your viewers can come back to—with a familiar voice, a shared look and a story that keeps going.</p>
+          <Button asChild className="mt-5 bg-background font-bold text-foreground hover:bg-background"><a href="#series-form">Start my series <ArrowDown /></a></Button>
+        </div>
+        <div className="mx-auto mt-4 flex max-w-2xl flex-wrap justify-center gap-2" aria-label="Series inspiration themes">
+          {SEASONS.map((item,index)=><Button key={item.label} type="button" variant="outline" aria-pressed={selected===index} onClick={()=>setSelected(index)} className={`rounded-full border-background text-xs font-bold sm:text-sm ${selected===index ? "bg-background text-foreground hover:bg-background hover:text-foreground" : "bg-tools-pink text-accent-foreground hover:bg-accent"}`}>{selected===index && <Sparkles />}{item.label}</Button>)}
+        </div>
+        <div className="relative mx-auto mt-8 grid max-w-4xl grid-cols-3 items-start gap-2 pb-5 sm:gap-6 sm:pb-8">
+          <div aria-hidden="true" className="absolute left-4 right-4 top-1/2 border-t-2 border-dashed border-background" />
+          {POSTERS.map((poster,index)=><div key={poster.image} className={`series-poster relative min-w-0 ${poster.animation}`}>
+            <div className="mx-auto mb-2 flex h-7 w-7 items-center justify-center rounded-full bg-background text-xs font-extrabold text-foreground sm:h-9 sm:w-9">0{index+1}</div>
+            <div className="overflow-hidden rounded-md border-2 border-background bg-background">
+              <div className="aspect-[3/4] overflow-hidden"><img src={poster.image} alt={poster.alt} className="h-full w-full object-cover transition-transform duration-700 hover:scale-105" /></div>
+              <div className={`min-h-20 p-2 sm:min-h-24 sm:p-4 ${poster.colour}`}><p className="text-[10px] font-extrabold uppercase tracking-widest sm:text-xs">Episode 0{index+1}</p><h2 className="mt-1 text-sm font-extrabold leading-tight tracking-normal sm:text-xl">{season.episodes[index]}</h2></div>
             </div>
-          </div>
+          </div>)}
         </div>
+        <div className="flex flex-wrap items-center justify-center gap-3 text-center"><span className="text-xs font-bold">Illustrated season inspiration</span><Button type="button" variant="outline" onClick={()=>onPick(season.topic)} className="border-background bg-accent font-bold text-accent-foreground hover:bg-accent">{current.trim()===season.topic ? <Check /> : <ArrowRight />}{current.trim()===season.topic ? "Topic selected" : "Make this my starting point"}</Button></div>
       </section>
 
-      <section className="mt-6 grid gap-3 sm:grid-cols-3">
-        {PERKS.map((s) => (
-          <div key={s.title} className="group rounded-2xl border border-border bg-card p-4 transition-transform hover:-translate-y-1">
-            <span className={`grid h-9 w-9 place-items-center rounded-xl ${s.color} text-background transition-transform group-hover:rotate-6`}><s.icon className="h-4 w-4" /></span>
-            <h3 className="mt-3 font-display font-bold">{s.title}</h3>
-            <p className="mt-1 text-sm text-muted-foreground">{s.text}</p>
-          </div>
-        ))}
-      </section>
-
-      <section className="mt-6">
-        <div className="flex items-center gap-2 text-sm font-bold"><Sparkles className="h-4 w-4 text-primary" /> Need an idea? Pick a topic</div>
-        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          {IDEAS.map((s) => {
-            const on = current.trim() === s.topic;
-            return (
-              <button key={s.label} type="button" onClick={() => onPick(s.topic)} aria-pressed={on}
-                className={`group relative h-24 overflow-hidden rounded-2xl border-2 text-left transition-all hover:-translate-y-1 ${on ? "border-primary" : "border-transparent"}`}>
-                <img src={s.img} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-110" />
-                <span className="absolute inset-0 bg-gradient-to-t from-background/95 via-background/40 to-transparent" />
-                <span className="absolute bottom-2 left-3 font-display text-sm font-extrabold text-foreground">{s.label}</span>
-              </button>
-            );
-          })}
-        </div>
+      <section className="grid gap-0 border-b border-border py-7 sm:grid-cols-3" aria-label="A connected series">
+        {[{icon:Palette,title:"A recognisable world",text:"One visual style connects the whole series.",colour:"text-tools-sky"},{icon:Mic,title:"A familiar voice",text:"Keep your narrator and tone across episodes.",colour:"text-tools-pink"},{icon:Repeat,title:"A reason to return",text:"Build a story that leads into the next chapter.",colour:"text-accent"}].map(item=><div key={item.title} className="flex gap-3 py-3 sm:px-4"><item.icon className={`mt-1 h-6 w-6 shrink-0 ${item.colour}`} /><div><h2 className="font-bold tracking-normal">{item.title}</h2><p className="mt-1 text-sm text-muted-foreground">{item.text}</p></div></div>)}
       </section>
     </>
   );

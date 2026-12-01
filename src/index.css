@@ -207,6 +207,15 @@
 }
 @keyframes billing-grid-drift { to { background-position: 56px 56px; } }
 @keyframes billing-ticket-float { 0%, 100% { transform: translateY(0) rotate(1deg); } 50% { transform: translateY(-6px) rotate(-1deg); } }
+/* Series-only hanging episode posters: independent from other creation pages. */
+@keyframes series-sway-one { 0%, 100% { transform: translateY(8px) rotate(-4deg); } 50% { transform: translateY(0) rotate(-2deg); } }
+@keyframes series-sway-two { 0%, 100% { transform: translateY(0) rotate(1deg); } 50% { transform: translateY(-9px) rotate(-1deg); } }
+@keyframes series-sway-three { 0%, 100% { transform: translateY(8px) rotate(4deg); } 50% { transform: translateY(0) rotate(2deg); } }
+.series-poster-one { animation: series-sway-one 7s ease-in-out infinite; }
+.series-poster-two { animation: series-sway-two 8s ease-in-out infinite; }
+.series-poster-three { animation: series-sway-three 7.5s ease-in-out infinite; }
+.series-poster:hover, .series-poster:focus-within { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .series-poster { animation: none; } }
 @media (prefers-reduced-motion: reduce) {
   .billing-moving-grid, .billing-balance { animation: none; }
 }

@@ -140,10 +140,11 @@ function SeriesEditor({ userId }: { userId: string | undefined }) {
   return (
     <div className="min-h-screen">
       <SiteHeader />
-      <main className="container max-w-5xl py-10">
+      <main className="container max-w-6xl py-10">
         <SeriesHero current={topic} onPick={(t) => { setTopic(t); document.getElementById("series-topic")?.focus(); }} />
 
-        <section id="series-form" className="mt-8 scroll-mt-24 space-y-4 rounded-xl border border-border bg-card p-5">
+        <section id="series-form" className="mt-8 scroll-mt-24 space-y-5 border-l-4 border-tools-pink py-3 pl-5 sm:pl-8">
+          <div className="flex flex-wrap items-end justify-between gap-2"><h2 className="text-3xl font-extrabold tracking-normal">Your season starts here.</h2><span className="text-xs font-bold uppercase tracking-widest text-tools-pink">The production desk</span></div>
           <div><Label htmlFor="series-topic">Series topic</Label><Textarea id="series-topic" value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="e.g. The Cold War" maxLength={300} className="mt-1" /></div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div><Label>Episodes</Label>
@@ -204,8 +205,8 @@ function SeriesEditor({ userId }: { userId: string | undefined }) {
           </section>
         )}
 
-        <section className="mt-6 rounded-xl border border-border bg-card p-6 text-sm">
-          <h2 className="font-display text-lg font-bold">Troubleshooting</h2>
+        <section className="mt-10 border-t-2 border-tools-pink py-6 text-sm">
+          <h2 className="font-display text-2xl font-bold tracking-normal">Keep the next chapter moving.</h2>
           <ul className="mt-3 grid list-disc gap-2 pl-5 text-muted-foreground">
             <li>Planning the outline costs nothing. Credits are only used when you press "Create this episode" or "Create all episodes".</li>
             <li>If "Plan series" doesn't return an outline, try a shorter or broader topic — "The Cold War" works better than a single narrow event.</li>
