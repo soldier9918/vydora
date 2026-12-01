@@ -106,3 +106,4 @@ Validation: real disposable-account character write denial, atomic 22-scene cap 
 # Black Friday hero
 - [x] Homepage hero now shows the Black Friday deal across the full hero with the offer, end date and purchase links; no prices, credits or Stripe behaviour changed.
 - [ ] Apply the Black Friday discount in Stripe when the offer is confirmed (hero advertises the deal only for now).
+- [x] Black Friday hero shows for 5 seconds only, then the normal homepage hero returns.
