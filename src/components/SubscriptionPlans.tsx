@@ -26,8 +26,8 @@ const PLANS = [
       "Free downloads · no watermark",
     ],
   },
-  { name: "Creator", tier: "creator", price: "£19", credits: "600 credits / month", perks: ["All narrators unlocked", "Videos up to 20 minutes · 720p HD", "Up to 22 scenes", "Free downloads · no watermark"] },
-  { name: "Pro", tier: "pro", price: "£49", credits: "2,000 credits / month", perks: ["Everything in Creator", "Videos up to 60 minutes · 50 scenes", "1080p Full HD exports", "3× more credits"], featured: true },
+  { name: "Creator", tier: "creator", price: "£19", credits: "600 credits / month", perks: ["All narrators unlocked", "Videos up to 20 minutes · 720p HD", "Up to 22 scenes", "Free downloads · no watermark", "Unused credits roll over · never expire"] },
+  { name: "Pro", tier: "pro", price: "£49", credits: "2,000 credits / month", perks: ["Everything in Creator", "Videos up to 60 minutes · 50 scenes", "1080p Full HD exports", "3× more credits", "Unused credits roll over · never expire"], featured: true },
 ];
 
 export default function SubscriptionPlans() {
@@ -140,7 +140,7 @@ export default function SubscriptionPlans() {
           </div>
         ))}
       </div>
-      <p className="mt-5 text-sm text-muted-foreground">Creating an account is free and comes with 20 credits, just short of the smallest video. Purchase 125 credits for £5 or choose a monthly Creator or Pro subscription.</p>
+      <p className="mt-5 text-sm text-muted-foreground">Creating an account is free and comes with 20 credits, just short of the smallest video. Purchase 125 credits for £5 or choose a monthly Creator or Pro subscription. Credits you don't use stay in your account and never expire — each month's allowance is added on top of whatever is left.</p>
     </section>
   );
 }

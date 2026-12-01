@@ -135,7 +135,7 @@ export default function Pricing() {
               );
             })}
           </div>
-          <p className="mt-6 border-y border-border py-5 font-semibold">Creating an account is free and comes with 20 credits, just short of the smallest video. Purchase 125 credits for £5 or choose a monthly Creator or Pro subscription.</p>
+          <p className="mt-6 border-y border-border py-5 font-semibold">Creating an account is free and comes with 20 credits, just short of the smallest video. Purchase 125 credits for £5 or choose a monthly Creator or Pro subscription. Unused credits roll over every month and never expire.</p>
         </section>
 
         <section className="mt-12 grid gap-4 md:grid-cols-2">
@@ -148,6 +148,7 @@ export default function Pricing() {
             ["Can I generate a video for free?", "No. New accounts start with 20 credits, just short of the smallest video, so generating needs sufficient purchased, subscription or administrator-issued promotional credits. Top-ups start from £5; monthly free credits are no longer granted."],
             ["Do top-ups unlock paid features?", "No. Top-ups add credits (25 per £1, from £5). Longer videos and 1080p come with Creator or Pro."],
             ["Can I cancel anytime?", "Yes. Cancel from Billing and keep your plan until the end of the period you paid for."],
+            ["Do unused credits roll over?", "Yes. Credits you don't use stay in your account and never expire. Each month's subscription credits are added on top of whatever is left, and one-off top-ups roll over too."],
           ].map(([q, a]) => (
             <div key={q} className="rounded-xl border border-border bg-card p-5"><p className="font-semibold">{q}</p><p className="mt-2 text-sm text-muted-foreground">{a}</p></div>
           ))}

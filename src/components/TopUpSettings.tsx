@@ -94,7 +94,7 @@ export default function TopUpSettings() {
         <h2 className="flex items-center gap-2 text-2xl font-bold"><Wallet className="h-6 w-6 text-primary" />Top up</h2>
         <span className="text-sm font-semibold text-accent">No subscription required</span>
       </div>
-      <p className="mt-3 text-sm text-muted-foreground">25 credits per £1 · Minimum £5 · Credits land on your account as soon as the payment completes.</p>
+      <p className="mt-3 text-sm text-muted-foreground">25 credits per £1 · Minimum £5 · Credits land on your account as soon as the payment completes and never expire.</p>
       <div className="mt-6 grid gap-8">
         <div>
           <h3 className="text-xl font-bold">One-time top-up</h3>
