@@ -89,9 +89,12 @@ export default function TopUpSettings() {
   const credits = purchase.success ? creditsFor(purchase.data) : 0;
 
   return (
-    <section id="top-ups" className="mt-12 scroll-mt-24 border-t border-border pt-10">
+    <section id="top-ups" className="billing-section mt-8 scroll-mt-24">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-2xl font-bold"><Wallet className="h-6 w-6 text-primary" />Top up</h2>
+        <h2 className="flex items-center gap-3 text-2xl font-bold">
+          <span className="grid h-10 w-10 place-items-center rounded-xl border border-primary/40 bg-primary/10"><Wallet className="h-6 w-6 text-primary" /></span>
+          Top up
+        </h2>
         <span className="text-sm font-semibold text-accent">No subscription required</span>
       </div>
       <p className="mt-3 text-sm text-muted-foreground">25 credits per £1 · Minimum £5 · Credits land on your account as soon as the payment completes and never expire.</p>
@@ -99,11 +102,15 @@ export default function TopUpSettings() {
         <div>
           <h3 className="text-xl font-bold">One-time top-up</h3>
           <div role="group" aria-label="Top-up amount" className="mt-4 grid grid-cols-3 gap-2">
-            {TOP_UP_AMOUNTS.map((amount) => (
-              <Button key={amount} variant={selected === String(amount) ? "default" : "outline"} aria-pressed={selected === String(amount)} onClick={() => setSelected(String(amount))}>
-                {money(amount).replace(".00", "")}
-              </Button>
-            ))}
+            {TOP_UP_AMOUNTS.map((amount) => {
+              const on = selected === String(amount);
+              return (
+                <Button key={amount} variant={on ? "default" : "outline"} aria-pressed={on} onClick={() => setSelected(String(amount))} className="h-auto flex-col gap-0.5 py-3.5">
+                  <span className="font-display text-lg font-extrabold">{money(amount).replace(".00", "")}</span>
+                  <span className={`text-xs font-semibold ${on ? "text-primary-foreground/80" : "text-muted-foreground"}`}>{creditsFor(amount)} credits</span>
+                </Button>
+              );
+            })}
             <Button className="col-span-3" variant={selected === "custom" ? "default" : "outline"} aria-pressed={selected === "custom"} onClick={() => setSelected("custom")}>Custom amount</Button>
           </div>
           {selected === "custom" && <div className="mt-4 grid gap-2">
@@ -111,17 +118,19 @@ export default function TopUpSettings() {
             <Input id="custom-topup" type="number" min={5} step="0.01" value={custom} onChange={(e) => setCustom(e.target.value)} aria-invalid={!purchase.success} />
             {!purchase.success && <p role="alert" className="text-sm text-destructive">{purchase.error.issues[0]?.message}</p>}
           </div>}
-          <div className="mt-5 flex items-center justify-between border-t border-border pt-4"><span>Top-up total</span><strong className="text-xl text-primary">{purchase.success ? money(purchase.data) : "—"}</strong></div>
-          {purchase.success && <div className="text-right"><ConvertedPrice gbp={purchase.data} /></div>}
-          <div className="mt-1 flex items-center justify-between text-sm text-muted-foreground"><span>Credits you'll get</span><strong>{purchase.success ? credits : "—"}</strong></div>
-          <Button className="mt-4 w-full" disabled={!purchase.success || paying} onClick={pay}>
+          <div className="mt-5 rounded-2xl border border-border bg-background p-4">
+            <div className="flex items-center justify-between"><span className="text-sm font-semibold text-muted-foreground">Top-up total</span><strong className="font-display text-2xl text-primary">{purchase.success ? money(purchase.data) : "—"}</strong></div>
+            {purchase.success && <div className="text-right"><ConvertedPrice gbp={purchase.data} /></div>}
+            <div className="mt-1 flex items-center justify-between text-sm text-muted-foreground"><span>Credits you'll get</span><strong className="font-semibold text-foreground">{purchase.success ? credits : "—"}</strong></div>
+          </div>
+          <Button className="create-rainbow mt-4 w-full border-0 text-base font-bold text-background hover:opacity-95" disabled={!purchase.success || paying} onClick={pay}>
             {paying ? <Loader2 className="h-4 w-4 animate-spin" /> : <CreditCard className="h-4 w-4" />}
             {paying ? "Opening secure payment…" : purchase.success ? `Pay ${money(purchase.data).replace(".00", "")} for ${credits} credits` : "Top up"}
           </Button>
         </div>
         {/* Auto top-up is hidden until automatic billing is implemented. */}
       </div>
-      <div className="mt-8 border-t border-border pt-6">
+      <div className="mt-8 rounded-2xl border border-border bg-background p-5">
         <h3 className="flex items-center gap-2 text-xl font-bold"><Ticket className="h-5 w-5 text-primary" />Redeem coupon</h3>
         <p id="coupon-status" className="mt-2 text-sm text-muted-foreground">Enter a code from Vydora to add its credits to your balance. Each code works once per account.</p>
         <div className="mt-4 grid max-w-xl gap-2">

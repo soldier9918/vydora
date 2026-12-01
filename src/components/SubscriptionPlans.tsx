@@ -104,8 +104,14 @@ export default function SubscriptionPlans() {
     window.location.href = data.url;
   };
   return (
-    <section id="subscriptions" className="mt-10 scroll-mt-24 border-t border-border pt-8">
-      <h2 className="flex items-center gap-2 text-2xl font-bold"><Crown className="h-6 w-6 text-primary" />Subscriptions</h2>
+    <section id="subscriptions" className="billing-section mt-8 scroll-mt-24">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="flex items-center gap-3 text-2xl font-bold">
+          <span className="grid h-10 w-10 place-items-center rounded-xl border border-primary/40 bg-primary/10"><Crown className="h-6 w-6 text-primary" /></span>
+          Subscriptions
+        </h2>
+        <span className="text-sm font-semibold text-accent">Switch or cancel any time</span>
+      </div>
       <p className="mt-2 text-sm text-muted-foreground">Current plan: <span className="font-semibold text-foreground">{current}</span>
         {active?.current_period_end && <> · {active.cancel_at_period_end ? "ends" : "renews"} {fmtDate(active.current_period_end)}</>}
         {active?.status === "past_due" && <span className="text-primary"> · payment overdue</span>}</p>
@@ -117,10 +123,14 @@ export default function SubscriptionPlans() {
         Scheduled downgrade: {current} → {pendingName} on {fmtDate(pending.effective_at)}.
         <span className="block font-normal text-muted-foreground">You keep {current} features and all your credits until then.</span></p>}
       {active && <Button className="mt-4" variant="outline" disabled={!!busy} onClick={() => go("customer-portal", "portal")}>{busy === "portal" && <Loader2 className="h-4 w-4 animate-spin" />}Manage subscription & invoices</Button>}
-      <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {PLANS.map((p) => (
-          <div key={p.name} className={`flex flex-col rounded-xl border bg-card p-6 ${p.featured ? "border-primary" : "border-border"}`}>
-            <p className="font-semibold text-muted-foreground">{p.name}</p>
+          <div key={p.name} className={`relative flex flex-col overflow-hidden rounded-2xl border bg-background p-6 transition-transform duration-200 hover:-translate-y-1 ${p.featured ? "border-primary shadow-[0_20px_55px_-25px_hsl(var(--primary)/0.7)]" : "border-border"}`}>
+            {p.featured && <span aria-hidden className="create-rainbow absolute inset-x-0 top-0 h-1" />}
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-semibold text-muted-foreground">{p.name}</p>
+              {p.featured && <span className="create-rainbow rounded-full px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wide text-background">Most popular</span>}
+            </div>
             <p className="mt-2 font-display text-3xl font-extrabold">{p.price}<span className="text-base font-semibold text-muted-foreground">{p.name === "Free" ? "" : "/mo"}</span></p>
             <ConvertedPrice gbp={p.name === "Creator" ? 19 : p.name === "Pro" ? 49 : 0} monthly={p.name !== "Free"} />
             <p className="mt-1 font-semibold text-primary">{p.credits}</p>
