@@ -115,9 +115,16 @@ export default function CreateHero({ onPick, current }: { onPick: (topic: string
         </div>
       </section>
 
-      <div className="marquee -mx-4 overflow-hidden bg-accent py-3 text-accent-foreground sm:-mx-8" aria-hidden>
-        <div className="marquee-track animate-marquee-left" style={{ animationDuration: "32s" }}>
-          {[0, 1].map((c) => <div key={c} className="flex shrink-0 items-center">{MARQUEE.map((m) => <span key={`${c}-${m}`} className="flex items-center whitespace-nowrap font-display text-sm font-extrabold uppercase tracking-wider"><span className="px-6">{m}</span><Sparkles className="h-4 w-4" /></span>)}</div>)}
+      <div className="relative left-1/2 w-screen -translate-x-1/2 overflow-hidden py-10" aria-hidden>
+        <div className="marquee absolute inset-x-[-5%] top-1/2 -translate-y-1/2 rotate-[2.5deg] overflow-hidden bg-tools-pink py-3 text-accent-foreground">
+          <div className="marquee-track animate-marquee-right" style={{ animationDuration: "40s" }}>
+            {[0, 1].map((c) => <div key={c} className="flex shrink-0 items-center">{MARQUEE.map((m) => <span key={`${c}-${m}`} className="flex items-center whitespace-nowrap font-display text-sm font-extrabold uppercase tracking-wider"><span className="px-6">{m}</span><Play className="h-3 w-3 fill-current" /></span>)}</div>)}
+          </div>
+        </div>
+        <div className="marquee relative -rotate-[1.5deg] overflow-hidden border-y-4 border-background bg-tools-sky py-4 text-accent-foreground">
+          <div className="marquee-track animate-marquee-left" style={{ animationDuration: "30s" }}>
+            {[0, 1].map((c) => <div key={c} className="flex shrink-0 items-center">{MARQUEE.map((m) => <span key={`${c}-${m}`} className="flex items-center whitespace-nowrap font-display text-xl font-black uppercase tracking-tight"><span className="px-7">{m}</span><span className="grid h-7 w-7 place-items-center rounded-full bg-background text-foreground"><Sparkles className="h-3.5 w-3.5" /></span></span>)}</div>)}
+          </div>
         </div>
       </div>
 
