@@ -264,7 +264,7 @@ export default function Create({ fromUrl = false, adMode = false, onPlan, planEx
             <div className="flex gap-2"><Button size="sm" asChild><Link to="/billing?topup=5#top-ups">Top up £5</Link></Button><Button size="sm" variant="outline" asChild><Link to="/pricing">View plans</Link></Button></div>
           </div>
         )}
-        <form onSubmit={create} className={`${onPlan ? "" : "mt-6 "}grid gap-5 ${createPage ? "border-t-2 border-accent bg-background py-7" : "rounded-xl border border-border bg-card p-6"}`}>
+        <form onSubmit={create} className={`${onPlan ? "" : "mt-6 "}grid gap-5 ${createPage ? "rounded-2xl border-2 border-border bg-card p-6 sm:p-8" : "rounded-xl border border-border bg-card p-6"}`}>
           {createPage && <h2 className="flex items-center gap-3 text-2xl font-extrabold tracking-normal"><span className="grid h-9 w-9 place-items-center rounded-md bg-accent text-sm text-accent-foreground">01</span>Your story starts here.</h2>}
           {adMode ? (
             <div className="grid gap-2">
