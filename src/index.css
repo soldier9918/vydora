@@ -172,3 +172,41 @@
   }
   @media (min-width: 640px) { .billing-section { padding: 2.25rem; } }
 }
+
+/* Billing-only colour treatment: preserve shared pricing and payment controls. */
+@layer components {
+  .billing-page { --ring: var(--accent); }
+  .billing-moving-grid {
+    background-image: linear-gradient(hsl(var(--accent) / .08) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--accent) / .08) 1px, transparent 1px);
+    background-size: 56px 56px;
+    animation: billing-grid-drift 18s linear infinite;
+    pointer-events: none;
+  }
+  .billing-ticket-lines {
+    background-image: repeating-linear-gradient(135deg, transparent 0 18px, hsl(var(--accent-foreground) / .04) 18px 19px);
+    pointer-events: none;
+  }
+  .billing-highlight { transform: rotate(-2deg); }
+  .billing-balance { animation: billing-ticket-float 6s ease-in-out infinite; }
+  .billing-page .billing-section {
+    border-radius: 0;
+    border: 0;
+    border-top: 2px solid hsl(var(--accent));
+    background: linear-gradient(120deg, hsl(var(--accent) / .06), transparent 65%);
+  }
+  .billing-page #subscriptions { border-color: hsl(var(--tools-pink)); background: linear-gradient(120deg, hsl(var(--tools-pink) / .07), transparent 65%); }
+  .billing-page #subscriptions .border-primary { border-color: hsl(var(--accent)); box-shadow: none; }
+  .billing-page #subscriptions .create-rainbow,
+  .billing-page #top-ups .create-rainbow { background: hsl(var(--accent)); color: hsl(var(--accent-foreground)); animation: none; }
+  .billing-page #subscriptions .text-primary,
+  .billing-page #top-ups .text-primary { color: hsl(var(--accent)); }
+  .billing-page #top-ups button[aria-pressed="true"] { background: hsl(var(--accent)); color: hsl(var(--accent-foreground)); border-color: hsl(var(--accent)); }
+  .billing-page #top-ups button[aria-pressed="true"] span { color: hsl(var(--accent-foreground)); }
+  .billing-page #top-ups button[aria-pressed="false"] { border-color: hsl(var(--accent) / .35); }
+  .billing-page #top-ups button[aria-pressed="false"]:hover { background: hsl(var(--accent) / .12); color: hsl(var(--foreground)); }
+}
+@keyframes billing-grid-drift { to { background-position: 56px 56px; } }
+@keyframes billing-ticket-float { 0%, 100% { transform: translateY(0) rotate(1deg); } 50% { transform: translateY(-6px) rotate(-1deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .billing-moving-grid, .billing-balance { animation: none; }
+}

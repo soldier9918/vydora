@@ -10,7 +10,7 @@ export default function Billing() {
   return (
     <div className="min-h-screen">
       <SiteHeader />
-      <main className="container max-w-5xl space-y-8 py-10 sm:py-14">
+      <main className="billing-page container max-w-6xl space-y-8 py-8 sm:py-10">
         <BillingHero />
         <BillingHistory part="summary" />
         <SubscriptionPlans />
