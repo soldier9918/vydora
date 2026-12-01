@@ -102,3 +102,7 @@
 - [x] Test the four fixes, verify deployment and update only selected findings.
 
 Validation: real disposable-account character write denial, atomic 22-scene cap and password-only report denial passed; audio withdrawal handler tests and desktop/mobile preview passed. Verified-admin positive test and real managed-library playback remain unverified because disposable authenticator enrolment returned a service error and the managed library is empty. No existing payments or credits changed. Old issued audio links can remain valid until their prior one-hour expiry; already downloaded audio cannot be recalled. Only the four selected findings were marked fixed.
+
+# Black Friday hero
+- [x] Homepage hero now shows the Black Friday deal across the full hero with the offer, end date and purchase links; no prices, credits or Stripe behaviour changed.
+- [ ] Apply the Black Friday discount in Stripe when the offer is confirmed (hero advertises the deal only for now).

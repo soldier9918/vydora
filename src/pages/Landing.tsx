@@ -3,16 +3,11 @@ import { Button } from "@/components/ui/button";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import { useAuth } from "@/hooks/useAuth";
-import HeroBackground from "@/components/HeroBackground";
-import HeroReel from "@/components/HeroReel";
-import HeroDotLogo from "@/components/HeroDotLogo";
-import HeroStudio from "@/components/HeroStudio";
-import HeroDotGrid from "@/components/HeroDotGrid";
-import { useEffect, useRef, useState } from "react";
+import BlackFridayHero from "@/components/BlackFridayHero";
+import { useState } from "react";
 import CreationTimelapse from "@/components/CreationTimelapse";
 import { FEATURE_PAGES } from "@/lib/featurePages";
-import TypedHeadline from "@/components/TypedHeadline";
-import { Play, Link2, Layers, Search, Film, Smartphone, Music, ArrowRight } from "lucide-react";
+import { Link2, Layers, Search, Film, Smartphone, Music, ArrowRight } from "lucide-react";
 import { ConvertedPrice } from "@/components/CurrencyPreview";
 import SampleVideos, { HERO_SAMPLE, SampleVideoPlayer, type VideoSample } from "@/components/SampleVideos";
 
@@ -67,42 +62,11 @@ export default function Landing() {
   const { user } = useAuth();
   const cta = user ? "/create" : "/auth?mode=signup";
   const [sample, setSample] = useState<VideoSample | null>(null);
-  // 0 = VYDORA in dots, 1 = dot grid, 2 = thumbnail reel, 3 = AI studio
-  const [mode, setMode] = useState(2);
-  const headRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const secs = [12000, 8000, 8000, 9000, 9000];
-    const id = window.setTimeout(() => setMode((m) => (m + 1) % 5), secs[mode]);
-    return () => clearTimeout(id);
-  }, [mode]);
   return (
     <div className="min-h-screen">
       <SiteHeader />
       <main>
-        <section className="relative overflow-hidden">
-          <div className="absolute inset-0 bg-glow" />
-          <div className={`absolute inset-0 transition-opacity duration-[1500ms] ${mode === 1 ? "opacity-100" : "opacity-0"}`}><HeroBackground /></div>
-          <div className={`absolute inset-0 transition-opacity duration-[1500ms] ${mode === 2 ? "opacity-100" : "opacity-0"}`}><HeroReel /></div>
-          <div className={`absolute inset-0 transition-opacity duration-[1500ms] ${mode === 0 ? "opacity-100" : "opacity-0"}`}><HeroDotLogo active={mode === 0} target={headRef} /></div>
-          <div className={`absolute inset-0 transition-opacity duration-[1500ms] ${mode === 3 ? "opacity-100" : "opacity-0"}`}><HeroStudio active={mode === 3} /></div>
-          <div className={`absolute inset-0 transition-opacity duration-[1500ms] ${mode === 4 ? "opacity-100" : "opacity-0"}`}><HeroDotGrid /></div>
-          <div className="container relative py-20 md:py-32">
-            <h1 className="mb-6 inline-flex items-center gap-2 rounded-full border border-border px-3 py-1 text-xs font-normal uppercase tracking-widest text-muted-foreground">
-              <span className="h-2 w-2 rounded-full bg-accent animate-pulse-dot" /> AI YouTube video generator &amp; faceless video maker
-            </h1>
-            <div ref={headRef} className={`transition-opacity duration-700 ${mode === 0 ? "invisible opacity-0" : "opacity-100"}`}>{mode !== 0 && <TypedHeadline />}{mode === 0 && <p className="text-5xl md:text-8xl font-extrabold leading-[0.95]" aria-hidden><span className="block">&nbsp;</span><span className="block">&nbsp;</span></p>}</div>
-            <p className="mt-6 max-w-xl text-lg text-muted-foreground">
-              Type an idea or paste an article link. Vydora writes the script, creates a picture for every scene and records the voiceover, then exports a video ready for YouTube. Start generating with a £5 top-up or a subscription.
-            </p>
-            <div className="mt-10 flex flex-wrap gap-3">
-              <Button size="lg" className="h-12 px-8 text-base shadow-elevated" asChild><Link to={cta}>Create a video</Link></Button>
-              <Button size="lg" variant="outline" className="h-12 px-6 text-base" onClick={() => setSample(HERO_SAMPLE)}><Play aria-hidden="true" />Watch 20 Seconds sample</Button>
-              <Button size="lg" variant="outline" className="h-12 px-8 text-base" asChild><a href="#how">How it works</a></Button>
-            </div>
-            <p className="mt-4 text-sm text-muted-foreground">Free account with 20 credits · Make videos from £5 (125 credits) or with a monthly plan · No watermark</p>
-          </div>
-        </section>
+        <BlackFridayHero cta={cta} onWatchSample={() => setSample(HERO_SAMPLE)} />
 
         <section id="how" className="container py-20">
           <div className="grid gap-px overflow-hidden rounded-xl border border-border bg-border md:grid-cols-3">

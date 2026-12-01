@@ -45,10 +45,14 @@ export default {
         },
         star: "hsl(var(--star))",
         tools: {
-          sky: "hsl(var(--tools-sky))",
-          orange: "hsl(var(--tools-orange))",
-          pink: "hsl(var(--tools-pink))",
-          lilac: "hsl(var(--tools-lilac))",
+          sky: "hsl(var(--tools-sky) / <alpha-value>)",
+          orange: "hsl(var(--tools-orange) / <alpha-value>)",
+          pink: "hsl(var(--tools-pink) / <alpha-value>)",
+          lilac: "hsl(var(--tools-lilac) / <alpha-value>)",
+        },
+        blackfriday: {
+          DEFAULT: "hsl(var(--blackfriday) / <alpha-value>)",
+          foreground: "hsl(var(--blackfriday-foreground) / <alpha-value>)",
         },
         popover: {
           DEFAULT: "hsl(var(--popover))",
