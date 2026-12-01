@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { ArrowDown, ArrowUpRight, Brain, Captions, Castle, Check, Clapperboard, Coins, Eye, ImageIcon, Mic, Music, Plane, Play, Rocket, Sparkles, Wand2, WandSparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import spaceMain from "@/assets/create/space-main.jpg.asset.json";
 import reef from "@/assets/create/create-reef.jpg.asset.json";
-import rocket from "@/assets/create/create-rocket.jpg.asset.json";
 import island from "@/assets/create/create-island.jpg.asset.json";
 import c_script from "@/assets/create/card-script.jpg.asset.json";
 import c_scenes from "@/assets/create/card-scenes.jpg.asset.json";
@@ -18,9 +18,9 @@ import c_tokyo from "@/assets/create/card-tokyo.jpg.asset.json";
 import c_sleep from "@/assets/create/card-sleep.jpg.asset.json";
 
 const SCENES = [
-  { img: reef.url, kind: "AI documentary", title: "A city beneath the sea", topic: "A glowing underwater city where jellyfish light up the streets", time: "0:20" },
-  { img: rocket.url, kind: "Space story", title: "Somewhere beyond Earth", topic: "The first explorers arriving on a pink planet with two moons", time: "0:45" },
-  { img: island.url, kind: "Fantasy tale", title: "A world above the clouds", topic: "A floating island with waterfalls and a mysterious castle above the clouds", time: "1:00" },
+  { img: spaceMain.url, kind: "Space story", title: "Somewhere beyond Earth", topic: "The first explorers arriving on a red planet with two moons", time: "0:45", chip: "Space", tone: "bg-tools-orange", text: "text-tools-orange" },
+  { img: reef.url, kind: "AI documentary", title: "A city beneath the sea", topic: "A glowing underwater city where jellyfish light up the streets", time: "0:20", chip: "Ocean", tone: "bg-tools-sky", text: "text-tools-sky" },
+  { img: island.url, kind: "Fantasy tale", title: "A world above the clouds", topic: "A floating island with waterfalls and a mysterious castle above the clouds", time: "1:00", chip: "Sky", tone: "bg-tools-lilac", text: "text-tools-lilac" },
 ];
 const PIECES = [
   { icon: Wand2, label: "Script", img: c_script.url, note: "Written for you", tone: "bg-accent", text: "text-accent" },
@@ -45,9 +45,9 @@ export default function CreateHero({ onPick, current }: { onPick: (topic: string
   const scene = SCENES[selected] ?? SCENES[0];
   return (
     <>
-      <section aria-label="Create video introduction" className="tools-hero-grid relative -mx-4 border-b border-border/60 px-4 sm:-mx-8 sm:px-8">
+      <section aria-label="Create video introduction" className="tools-hero-grid relative -mx-4 overflow-hidden border-b border-border/60 px-4 sm:-mx-8 sm:px-8">
         <div className="relative grid items-center gap-14 py-10 lg:grid-cols-[0.95fr_1.05fr] lg:py-14">
-          <div className="relative z-10">
+          <div className="relative z-10 min-w-0">
             <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-accent/40 bg-accent/10 px-3 py-1.5 text-xs font-extrabold uppercase tracking-[0.18em] text-accent">
               <Clapperboard className="h-3.5 w-3.5" /> Create video
             </p>
@@ -72,36 +72,42 @@ export default function CreateHero({ onPick, current }: { onPick: (topic: string
             </div>
           </div>
 
-          <div className="relative mx-auto w-full max-w-[620px] pb-14 pt-6 lg:pb-10">
+          <div className="relative mx-auto w-full max-w-[620px] min-w-0 pb-14 pt-6 lg:pb-10">
             <div className="absolute left-[4%] top-[2%] h-[80%] w-[88%] rotate-6 rounded-[2rem] bg-accent" />
             <div className="absolute -right-6 top-10 h-24 w-24 rounded-full border-[16px] border-tools-sky motion-safe:animate-[float_5s_ease-in-out_infinite]" />
-            <div className="relative ml-[3%] w-[91%] -rotate-2 overflow-hidden rounded-[1.75rem] border-2 border-foreground/15 bg-card transition-transform duration-500 hover:rotate-0">
-              <div className="flex items-center justify-between border-b border-border/70 px-4 py-3">
+            <div className="relative ml-[3%] w-[91%] -rotate-2 overflow-hidden rounded-[1.75rem] border-2 border-foreground/15 bg-card shadow-elevated transition-transform duration-500 hover:rotate-0">
+              <div className="flex items-center justify-between gap-3 border-b border-border/70 px-4 py-3">
                 <span className="flex items-center gap-2 text-xs font-bold"><span className="h-2 w-2 animate-pulse-dot rounded-full bg-primary" />NOW CREATING</span>
                 <div className="flex gap-1.5" role="group" aria-label="Choose scene artwork">
                   {SCENES.map((s, i) => (
                     <button key={s.title} type="button" aria-label={s.title} aria-pressed={selected === i} onClick={() => setSelected(i)}
-                      className={`h-7 w-7 rounded-full text-[10px] font-extrabold transition-colors ${selected === i ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>
-                      {String(i + 1).padStart(2, "0")}
+                      className={`rounded-full px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.14em] transition-colors ${selected === i ? `${s.tone} text-accent-foreground` : "bg-muted text-muted-foreground hover:text-foreground"}`}>
+                      {s.chip}
                     </button>
                   ))}
                 </div>
               </div>
               <div className="relative aspect-video overflow-hidden">
                 <img key={scene.img} src={scene.img} alt={scene.title} className="h-full w-full object-cover motion-safe:animate-kenburns" />
-                <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between gap-4 rounded-xl border border-foreground/10 bg-background/90 p-3">
-                  <div>
-                    <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-accent">{scene.kind}</p>
-                    <p className="mt-1 font-display text-lg font-bold sm:text-xl">{scene.title}</p>
-                  </div>
-                  <Button size="sm" onClick={() => onPick(scene.topic)} className="shrink-0 rounded-full"><Play className="h-3.5 w-3.5 fill-current" />Make this story</Button>
-                </div>
+                <span className={`absolute left-4 top-4 rounded-full ${scene.tone} px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.18em] text-accent-foreground`}>{scene.kind}</span>
+                <span className="absolute right-4 top-4 rounded-full bg-background px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-foreground">Vydora preview</span>
+                <span className="absolute bottom-4 right-4 rounded-lg bg-foreground px-2.5 py-1 text-xs font-bold tabular-nums text-background">{scene.time}</span>
               </div>
-              <div className="grid grid-cols-[1fr_auto] items-center gap-4 px-4 py-3">
-                <div className="flex h-7 items-center gap-1 overflow-hidden" aria-hidden>
+              <div className="flex gap-1.5 px-4 pt-3" aria-hidden>
+                {SCENES.map((s, i) => <span key={s.chip} className={`h-1.5 flex-1 rounded-full ${i === selected ? scene.tone : "bg-muted"}`} />)}
+              </div>
+              <div className="flex flex-wrap items-end justify-between gap-4 px-4 pb-4 pt-3">
+                <div className="min-w-0">
+                  <p className="font-display text-xl font-extrabold leading-tight sm:text-2xl">{scene.title}</p>
+                  <p className="mt-1 truncate text-sm text-muted-foreground">{scene.topic}</p>
+                </div>
+                <Button size="sm" onClick={() => onPick(scene.topic)} className="shrink-0 rounded-full"><Play className="h-3.5 w-3.5 fill-current" />Make this story</Button>
+              </div>
+              <div className="flex items-center gap-3 border-t border-border/70 px-4 py-3">
+                <div className="flex h-7 flex-1 items-center gap-1 overflow-hidden" aria-hidden>
                   {BARS.map((h, i) => <span key={i} className="tools-wave-bar w-1 shrink-0 rounded-full bg-primary/80" style={{ height: `${h}%`, animationDelay: `${i * -70}ms` }} />)}
                 </div>
-                <span className="text-xs font-semibold tabular-nums text-muted-foreground">{scene.time}</span>
+                <span className={`shrink-0 text-xs font-extrabold uppercase tracking-[0.14em] ${scene.text}`}>{scene.chip} scene</span>
               </div>
             </div>
             <div className="absolute bottom-0 left-0 flex -rotate-6 items-center gap-3 rounded-2xl bg-foreground px-4 py-3 text-background motion-safe:animate-[float_4s_ease-in-out_infinite]">
