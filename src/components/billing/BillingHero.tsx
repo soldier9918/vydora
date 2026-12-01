@@ -21,35 +21,35 @@ function BalanceCard() {
   const bars = [0.3, 0.62, 0.45, 0.85, 0.55, 0.95, 0.4, 0.72, 0.5, 0.88, 0.35, 0.65];
 
   return (
-    <div className="billing-balance relative rounded-lg border-2 border-accent bg-accent text-accent-foreground">
+    <div className="billing-balance relative rounded-lg border-2 border-primary bg-primary text-primary-foreground">
       <div className="relative overflow-hidden rounded-lg px-6 py-6 sm:px-7">
         <div aria-hidden className="billing-ticket-lines absolute inset-0" />
 
 
         <div className="relative flex items-center justify-between gap-3">
-          <span className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.18em] text-accent-foreground/70">
-            <Wallet className="h-4 w-4 text-accent-foreground" /> Your balance
+          <span className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.18em] text-primary-foreground/70">
+            <Wallet className="h-4 w-4 text-primary-foreground" /> Your balance
           </span>
-          <span className="rounded-full border border-accent-foreground/30 bg-accent-foreground px-3 py-1 text-xs font-bold text-accent">{tier}</span>
+          <span className="rounded-full border border-primary-foreground/30 bg-primary-foreground px-3 py-1 text-xs font-bold text-primary">{tier}</span>
         </div>
 
-        <p className="relative mt-5 font-display text-6xl font-extrabold leading-none text-accent-foreground tabular-nums sm:text-7xl">
+        <p className="relative mt-5 font-display text-6xl font-extrabold leading-none text-primary-foreground tabular-nums sm:text-7xl">
           {acct ? balance : "—"}
         </p>
-        <p className="relative mt-2 text-sm font-semibold text-accent-foreground/70">credits ready to spend</p>
+        <p className="relative mt-2 text-sm font-semibold text-primary-foreground/70">credits ready to spend</p>
 
         <div className="relative mt-5 flex h-24 items-end justify-center gap-1.5" aria-hidden>
           {bars.map((h, i) => (
             <span
               key={i}
-              className="tools-wave-bar w-full max-w-[12px] rounded-sm bg-accent-foreground"
+              className="tools-wave-bar w-full max-w-[12px] rounded-sm bg-primary-foreground"
               style={{ height: `${30 + h * 70}%`, animationDelay: `${i * 90}ms` }}
             />
           ))}
         </div>
 
-        <div className="relative mt-5 flex items-center justify-between border-t border-accent-foreground/25 pt-4 text-sm">
-          <span className="flex items-center gap-2 font-semibold text-accent-foreground/70"><Gauge className="h-4 w-4" /> Used · last 30 days</span>
+        <div className="relative mt-5 flex items-center justify-between border-t border-primary-foreground/25 pt-4 text-sm">
+          <span className="flex items-center gap-2 font-semibold text-primary-foreground/70"><Gauge className="h-4 w-4" /> Used · last 30 days</span>
           <strong className="font-display text-lg tabular-nums">{acct ? used : "—"}</strong>
         </div>
       </div>
