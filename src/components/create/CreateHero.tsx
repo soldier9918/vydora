@@ -11,19 +11,19 @@ const SCENES = [
   { img: island.url, title: "A world above the clouds", topic: "A floating island with waterfalls and a mysterious castle above the clouds", tone: "bg-accent", time: "0:40" },
 ];
 const PIECES = [
-  { icon: Wand2, label: "Script", note: "Written for you", tone: "bg-accent" },
-  { icon: ImageIcon, label: "Scenes", note: "Picture by picture", tone: "bg-tools-sky" },
-  { icon: Mic, label: "Narrator", note: "A voice you pick", tone: "bg-tools-pink" },
-  { icon: Music, label: "Music", note: "Matched to the mood", tone: "bg-tools-lilac" },
-  { icon: Captions, label: "Captions", note: "Words on screen", tone: "bg-tools-orange" },
+  { icon: Wand2, label: "Script", note: "Written for you", tone: "text-accent" },
+  { icon: ImageIcon, label: "Scenes", note: "Picture by picture", tone: "text-tools-sky" },
+  { icon: Mic, label: "Narrator", note: "A voice you pick", tone: "text-tools-pink" },
+  { icon: Music, label: "Music", note: "Matched to the mood", tone: "text-tools-lilac" },
+  { icon: Captions, label: "Captions", note: "Words on screen", tone: "text-tools-orange" },
 ];
 const IDEAS = [
-  { icon: Castle, label: "Lost worlds", topic: "The lost city of Atlantis: myth or memory?", tone: "bg-tools-sky", tilt: "-rotate-2" },
-  { icon: Rocket, label: "Space", topic: "What daily life on a Mars colony in 2050 would be like", tone: "bg-tools-pink", tilt: "rotate-1" },
-  { icon: Eye, label: "Mysteries", topic: "What really happens inside Area 51", tone: "bg-tools-lilac", tilt: "-rotate-1" },
-  { icon: Coins, label: "Money", topic: "How compound interest quietly makes people rich", tone: "bg-accent", tilt: "rotate-2" },
-  { icon: Plane, label: "Travel", topic: "24 hours in Tokyo: the city that never stops", tone: "bg-tools-orange", tilt: "-rotate-2" },
-  { icon: Brain, label: "Wellbeing", topic: "Why your brain needs sleep more than food", tone: "bg-tools-sky", tilt: "rotate-1" },
+  { icon: Castle, label: "Lost worlds", topic: "The lost city of Atlantis: myth or memory?", tone: "text-tools-sky" },
+  { icon: Rocket, label: "Space", topic: "What daily life on a Mars colony in 2050 would be like", tone: "text-tools-pink" },
+  { icon: Eye, label: "Mysteries", topic: "What really happens inside Area 51", tone: "text-tools-lilac" },
+  { icon: Coins, label: "Money", topic: "How compound interest quietly makes people rich", tone: "text-accent" },
+  { icon: Plane, label: "Travel", topic: "24 hours in Tokyo: the city that never stops", tone: "text-tools-orange" },
+  { icon: Brain, label: "Wellbeing", topic: "Why your brain needs sleep more than food", tone: "text-tools-sky" },
 ];
 
 function useTypewriter(texts: string[]) {
@@ -108,19 +108,18 @@ export default function CreateHero({ onPick, current }: { onPick: (topic: string
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-5 lg:col-span-12">
             {PIECES.map((p) => (
-              <div key={p.label} className={`group relative overflow-hidden rounded-2xl p-4 transition-transform hover:-translate-y-1 ${p.tone}`}>
-                <p.icon aria-hidden className="absolute -bottom-3 -right-3 h-16 w-16 opacity-20 transition-transform group-hover:rotate-12" strokeWidth={2.5} />
-                <span className="grid h-9 w-9 place-items-center rounded-full bg-background text-foreground"><p.icon className="h-4 w-4" /></span>
-                <p className="mt-3 text-sm font-extrabold">{p.label}</p>
-                <p className="text-[11px] font-semibold">{p.note}</p>
+              <div key={p.label} className="group flex items-center gap-3 rounded-2xl border border-border bg-background p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-foreground/30">
+                <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-border bg-card transition-transform duration-300 group-hover:-rotate-6 ${p.tone}`}><p.icon className="h-5 w-5" /></span>
+                <span><span className="block font-display text-sm font-bold text-foreground">{p.label}</span><span className="block text-xs text-muted-foreground">{p.note}</span></span>
               </div>
             ))}
           </div>
       </section>
 
       <section className="mt-10" aria-labelledby="idea-inspiration">
-        <h2 id="idea-inspiration" className="font-display text-2xl font-extrabold uppercase tracking-tight">Stuck? Grab an idea.</h2>
-        <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+        <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-primary">Ideas that work well</p>
+        <h2 id="idea-inspiration" className="mt-2 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">Need a spark? Start here.</h2>
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {IDEAS.map((idea, n) => {
             const on = current.trim() === idea.topic;
             return (
@@ -129,17 +128,18 @@ export default function CreateHero({ onPick, current }: { onPick: (topic: string
                 type="button"
                 aria-pressed={on}
                 onClick={() => onPick(idea.topic)}
-                className={`${idea.tilt} ${idea.tone} group relative flex min-h-[13rem] flex-col overflow-hidden rounded-2xl border-2 border-foreground p-4 text-left text-accent-foreground shadow-[4px_4px_0_hsl(var(--foreground))] transition-transform hover:rotate-0 hover:scale-105 ${on ? "ring-4 ring-primary" : ""}`}
+                className={`group relative flex min-h-[12rem] flex-col overflow-hidden rounded-[1.5rem] border bg-card p-5 text-left transition-all duration-500 hover:-translate-y-1 hover:border-foreground/30 ${on ? "border-primary" : "border-border"}`}
               >
-                <span className="pointer-events-none absolute -right-4 -top-4 h-16 w-16 rounded-full bg-background/15" aria-hidden />
-                <idea.icon aria-hidden className="pointer-events-none absolute -bottom-2 -right-2 h-20 w-20 opacity-15 transition-transform group-hover:-rotate-12" strokeWidth={2.5} />
-                <span className="relative flex items-center justify-between">
-                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-background text-foreground shadow-[3px_3px_0_hsl(var(--foreground)/0.4)]"><idea.icon className="h-5 w-5" /></span>
-                  <span className="font-display text-2xl font-extrabold opacity-40">{String(n + 1).padStart(2, "0")}</span>
+                <span className="flex items-center justify-between">
+                  <span className={`grid h-11 w-11 place-items-center rounded-xl border border-border bg-background transition-transform duration-300 group-hover:-rotate-6 ${idea.tone}`}><idea.icon className="h-5 w-5" /></span>
+                  <span className="text-[10px] font-bold tabular-nums tracking-[0.2em] text-muted-foreground">{String(n + 1).padStart(2, "0")}</span>
                 </span>
-                <span className="relative mt-3 font-display text-lg font-extrabold leading-tight">{idea.label}</span>
-                <span className="relative mt-1 text-xs font-semibold leading-snug">{idea.topic}</span>
-                <span className={`relative mt-3 inline-flex w-fit items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-extrabold ${on ? "bg-primary text-primary-foreground" : "bg-background text-foreground"}`}>{on ? "Selected" : "Use this"}<ArrowUpRight className="h-3 w-3" /></span>
+                <span className={`mt-5 text-[10px] font-extrabold uppercase tracking-[0.2em] ${idea.tone}`}>{idea.label}</span>
+                <span className="mt-1.5 font-display text-base font-bold leading-snug text-foreground">{idea.topic}</span>
+                <span className="mt-auto inline-flex items-center gap-2 pt-4 text-xs font-extrabold text-foreground">
+                  {on ? "Selected" : "Use this idea"}
+                  <span className={`grid h-7 w-7 place-items-center rounded-full transition-transform duration-300 group-hover:translate-x-1 group-hover:-rotate-12 ${on ? "bg-primary text-primary-foreground" : "bg-foreground text-background"}`}><ArrowUpRight className="h-3.5 w-3.5" /></span>
+                </span>
               </button>
             );
           })}
