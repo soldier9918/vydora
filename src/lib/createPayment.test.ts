@@ -54,7 +54,7 @@ describe("Create payment rules", () => {
     expect(checkoutReturnUrls("https://vydora.ai", "/series?next=other").success_url).toBe("https://vydora.ai/billing?checkout=success");
   });
   it("preserves existing Billing returns and rejects arbitrary redirect paths", () => {
-    for (const path of [undefined, "/from-url", "https://external.example", "//external.example", "/create?next=other", "/ads?next=other"]) {
+    for (const path of [undefined, "/from-url?next=other", "https://external.example", "//external.example", "/create?next=other", "/ads?next=other"]) {
       expect(checkoutReturnUrls("https://vydora.ai", path)).toEqual({
         success_url: "https://vydora.ai/billing?checkout=success", cancel_url: "https://vydora.ai/billing?checkout=cancelled",
       });
@@ -70,5 +70,10 @@ describe("Create payment rules", () => {
       success_url: "https://vydora.ai/autopilot?checkout=success", cancel_url: "https://vydora.ai/autopilot?checkout=cancelled",
     });
     expect(checkoutReturnUrls("https://vydora.ai", "/autopilot?next=other").success_url).toBe("https://vydora.ai/billing?checkout=success");
+  });
+  it("returns Article checkout to the prepared article", () => {
+    expect(checkoutReturnUrls("https://vydora.ai", "/from-url")).toEqual({
+      success_url: "https://vydora.ai/from-url?checkout=success", cancel_url: "https://vydora.ai/from-url?checkout=cancelled",
+    });
   });
 });

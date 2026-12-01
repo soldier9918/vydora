@@ -78,3 +78,7 @@
 - [x] Add conversion funnel, trends, sources and individual journeys to Admin Analytics.
 - [x] Test deduplication, payment exclusions, consent and unchanged billing: 444 tests passed; real signed-in pricing/top-up tracking, refresh deduplication and anonymous/admin-without-MFA denial verified; ledger baseline unchanged at 571 rows / 7,408 total credits, 7 subscriptions and 31 Stripe event records.
 - [ ] Verify complete dashboard and initial read-only Stripe historical sync after administrator authenticator verification (blocked by AAL2; no bypass). New signup/payment/generation full live journey remains unverified without an authorised test action; no live payment or AI generation initiated.
+
+# Article to Video payment prompt
+- [x] Enable click-only payment prompt, preserve account-scoped article link and settings, and allow safe checkout return without automatic generation.
+- [x] Verify desktop/mobile cancelled and confirmed returns, both payment checks and explicit generation click; 526 tests passed, no real payments, credit changes or AI spend.

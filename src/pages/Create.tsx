@@ -25,6 +25,7 @@ import { aiFailureMessage } from "@/lib/aiStatus";
 import { useAuth } from "@/hooks/useAuth";
 import { clearCreateDraft, readCreateDraft, saveCreateDraft, type CreateDraft } from "@/lib/createDraft";
 import { clearAdDraft, readAdDraft, readAdPhotos, saveAdDraft, saveAdPhotos } from "@/lib/adDraft";
+import { clearArticleDraft, readArticleDraft, saveArticleDraft } from "@/lib/articleDraft";
 import { useAccount } from "@/lib/account";
 import CreditsRequired from "@/components/CreditsRequired";
 import CreatePaymentModal from "@/components/CreatePaymentModal";
@@ -55,12 +56,15 @@ export default function Create({ fromUrl = false, adMode = false, onPlan, planEx
   const navigate = useNavigate();
   const createPage = window.location.pathname === "/create" && !fromUrl && !adMode && !onPlan;
   const adsPage = window.location.pathname === "/ads" && adMode && !fromUrl && !onPlan;
-  const deferredPayment = createPage || adsPage;
+  const articlePage = window.location.pathname === "/from-url" && fromUrl && !adMode && !onPlan;
+  const deferredPayment = createPage || adsPage || articlePage;
+  const paymentReturnPath = adsPage ? "/ads" : articlePage ? "/from-url" : "/create";
   const { user, loading: authLoading } = useAuth();
   const [adDraft] = useState(() => adsPage ? readAdDraft(user?.id) : null);
-  const [init] = useState(() => initialSettings(initialDraft?.settings ?? adDraft?.settings));
+  const [articleDraft] = useState(() => articlePage ? readArticleDraft(user?.id) : null);
+  const [init] = useState(() => initialSettings(initialDraft?.settings ?? adDraft?.settings ?? articleDraft?.settings));
   const g = (k: string, d: string) => (typeof init[k] === "string" ? (init[k] as string) : d);
-  const [topic, setTopic] = useState(() => new URLSearchParams(window.location.search).get("idea") ?? initialDraft?.topic ?? (window.location.pathname === "/create" ? readCreateDraft()?.topic ?? "" : adDraft?.topic ?? ""));
+  const [topic, setTopic] = useState(() => new URLSearchParams(window.location.search).get("idea") ?? initialDraft?.topic ?? (window.location.pathname === "/create" ? readCreateDraft()?.topic ?? "" : adDraft?.topic ?? articleDraft?.topic ?? ""));
   const [style, setStyle] = useState<string>(g("style", "Cinematic"));
   const [voice, setVoice] = useState<string>(g("voice", "Kore"));
   const [tone, setTone] = useState<string>(g("tone", "engaging"));
@@ -89,7 +93,7 @@ export default function Create({ fromUrl = false, adMode = false, onPlan, planEx
   }, [adMode, account, tier]);
   const lengthOk = isLengthAllowed(Number(length), Number(scenes));
   const [useFacts, setUseFacts] = useState(init.useFacts === true);
-  const [url, setUrl] = useState(adsPage ? g("url", "") : "");
+  const [url, setUrl] = useState(adsPage || articlePage ? g("url", "") : "");
   const [template, setTemplate] = useState<string | null>(g("template", "") || null);
   const [accent, setAccent] = useState(g("accent", "none"));
   const [speed, setSpeed] = useState(g("speed", "1"));
@@ -114,20 +118,21 @@ export default function Create({ fromUrl = false, adMode = false, onPlan, planEx
   };
   const [suggesting, setSuggesting] = useState(false);
 
-  const preparedDraft = () => ({ topic, settings: { style, voice, tone, scenes, caption, ratio, quality, mood, length, accent, speed, useFacts, template: template ?? "", ...(adsPage ? { url, framework, cta, webVisuals } : {}) } });
+  const preparedDraft = () => ({ topic, settings: { style, voice, tone, scenes, caption, ratio, quality, mood, length, accent, speed, useFacts, template: template ?? "", ...(articlePage ? { url } : {}), ...(adsPage ? { url, framework, cta, webVisuals } : {}) } });
   const savePreparedDraft = async () => {
     const saved = adsPage
       ? photosReady && !photoError && saveAdDraft(user?.id, preparedDraft(), adImages.length) && await saveAdPhotos(user?.id, adImages)
-      : saveCreateDraft(preparedDraft());
+      : articlePage ? saveArticleDraft(user?.id, preparedDraft()) : saveCreateDraft(preparedDraft());
     if (!saved) toast.error(adsPage ? "Your product ad couldn't be saved. Please keep this page open and try again." : "Your video couldn't be saved. Please keep this page open and try again.");
     return saved;
   };
 
   useEffect(() => {
     if (createPage) saveCreateDraft(preparedDraft());
+    if (articlePage) saveArticleDraft(user?.id, preparedDraft());
     if (adsPage && photosReady && !photoError) saveAdDraft(user?.id, preparedDraft(), adImages.length);
     if (onDraftChange) onDraftChange(preparedDraft());
-  }, [createPage, adsPage, onDraftChange, user?.id, photosReady, photoError, adImages.length, topic, style, voice, tone, scenes, caption, ratio, quality, mood, length, accent, speed, useFacts, template, url, framework, cta, webVisuals]);
+  }, [createPage, adsPage, articlePage, onDraftChange, user?.id, photosReady, photoError, adImages.length, topic, style, voice, tone, scenes, caption, ratio, quality, mood, length, accent, speed, useFacts, template, url, framework, cta, webVisuals]);
 
   useEffect(() => {
     if (!adsPage) return;
@@ -155,9 +160,9 @@ export default function Create({ fromUrl = false, adMode = false, onPlan, planEx
       else toast.info("Checkout cancelled. Your prepared video is still here.");
     }
     params.delete("checkout");
-    navigate({ pathname: adsPage ? "/ads" : "/create", search: params.toString() }, { replace: true });
+    navigate({ pathname: paymentReturnPath, search: params.toString() }, { replace: true });
     if (user) void refreshAccount();
-  }, [deferredPayment, adsPage, navigate, refreshAccount, user]);
+  }, [deferredPayment, adsPage, paymentReturnPath, navigate, refreshAccount, user]);
 
   const signUpWithDraft = () => {
     const saved = saveCreateDraft({ topic, settings: { style, voice, tone, scenes, caption, ratio, quality, mood, length, accent, speed, useFacts } });
@@ -205,7 +210,7 @@ export default function Create({ fromUrl = false, adMode = false, onPlan, planEx
     setBusy(true);
     const started = new Date(Date.now() - 5000).toISOString();
     let moved = false;
-    const go = (videoId: string) => { if (moved) return; moved = true; clearInterval(poll); if (!adMode && !fromUrl) clearCreateDraft(); if (adsPage) void clearAdDraft(user?.id); navigate(`/video/${videoId}?autogen=1`); };
+    const go = (videoId: string) => { if (moved) return; moved = true; clearInterval(poll); if (!adMode && !fromUrl) clearCreateDraft(); if (adsPage) void clearAdDraft(user?.id); if (articlePage) clearArticleDraft(user?.id); navigate(`/video/${videoId}?autogen=1`); };
     // Fallback: if the reply is slow or lost, open the new video as soon as it has its scenes.
     const findNew = async () => {
       const { data: u } = await supabase.auth.getUser();
@@ -483,7 +488,7 @@ export default function Create({ fromUrl = false, adMode = false, onPlan, planEx
         </div>}
 
         {formEl}
-        {deferredPayment && paymentOpen && <CreatePaymentModal balance={paymentBalance} required={estCost} returnPath={adsPage ? "/ads" : "/create"} onClose={() => setPaymentOpen(false)} saveDraft={savePreparedDraft} />}
+        {deferredPayment && paymentOpen && <CreatePaymentModal balance={paymentBalance} required={estCost} returnPath={paymentReturnPath} onClose={() => setPaymentOpen(false)} saveDraft={savePreparedDraft} />}
         {fromUrl && (
           <section className="mt-6 rounded-xl border border-border bg-card p-6 text-sm">
             <h2 className="font-display text-lg font-bold">Troubleshooting</h2>

@@ -150,4 +150,16 @@ describe("real payment handlers with simulated Stripe confirmations", () => {
     }));
     expect(state.grants).toHaveLength(0);
   });
+  it("Article checkout preserves the £5 minimum and awards nothing before verified payment", async () => {
+    if (!checkout) throw Error("Missing checkout handler");
+    const response = await checkout(new Request("https://example.com", { method: "POST", body: JSON.stringify({ amount_gbp: 5, return_path: "/from-url" }) }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ credits: 125 });
+    expect(state.checkout).toHaveBeenCalledWith(expect.objectContaining({
+      mode: "payment", success_url: "https://example.com/from-url?checkout=success", cancel_url: "https://example.com/from-url?checkout=cancelled",
+      metadata: expect.objectContaining({ credits: "125" }),
+      line_items: [expect.objectContaining({ price_data: expect.objectContaining({ unit_amount: 500, currency: "gbp" }) })],
+    }));
+    expect(state.grants).toHaveLength(0);
+  });
 });
