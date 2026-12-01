@@ -1,14 +1,14 @@
-import { useEffect, useState } from "react";
-import { ArrowDown, ArrowUpRight, Brain, Captions, Castle, Coins, Eye, ImageIcon, Mic, Music, Play, Plane, Rocket, Wand2 } from "lucide-react";
+import { useState } from "react";
+import { ArrowDown, ArrowUpRight, Brain, Captions, Castle, Check, Clapperboard, Coins, Eye, ImageIcon, Mic, Music, Plane, Play, Rocket, Sparkles, Wand2, WandSparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import reef from "@/assets/create/create-reef.jpg.asset.json";
 import rocket from "@/assets/create/create-rocket.jpg.asset.json";
 import island from "@/assets/create/create-island.jpg.asset.json";
 
 const SCENES = [
-  { img: reef.url, title: "A city beneath the sea", topic: "A glowing underwater city where jellyfish light up the streets", tone: "bg-tools-sky", time: "0:00" },
-  { img: rocket.url, title: "Somewhere beyond Earth", topic: "The first explorers arriving on a pink planet with two moons", tone: "bg-tools-pink", time: "0:20" },
-  { img: island.url, title: "A world above the clouds", topic: "A floating island with waterfalls and a mysterious castle above the clouds", tone: "bg-accent", time: "0:40" },
+  { img: reef.url, kind: "AI documentary", title: "A city beneath the sea", topic: "A glowing underwater city where jellyfish light up the streets", time: "0:20" },
+  { img: rocket.url, kind: "Space story", title: "Somewhere beyond Earth", topic: "The first explorers arriving on a pink planet with two moons", time: "0:45" },
+  { img: island.url, kind: "Fantasy tale", title: "A world above the clouds", topic: "A floating island with waterfalls and a mysterious castle above the clouds", time: "1:00" },
 ];
 const PIECES = [
   { icon: Wand2, label: "Script", note: "Written for you", tone: "text-accent" },
@@ -25,118 +25,125 @@ const IDEAS = [
   { icon: Plane, label: "Travel", topic: "24 hours in Tokyo: the city that never stops", tone: "text-tools-orange" },
   { icon: Brain, label: "Wellbeing", topic: "Why your brain needs sleep more than food", tone: "text-tools-sky" },
 ];
-
-function useTypewriter(texts: string[]) {
-  const [i, setI] = useState(0);
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) { setN(texts[i].length); return; }
-    const full = texts[i];
-    const t = setTimeout(() => {
-      if (n < full.length) setN(n + 1);
-      else { setN(0); setI((i + 1) % texts.length); }
-    }, n < full.length ? 45 : 1800);
-    return () => clearTimeout(t);
-  }, [i, n, texts]);
-  return { text: texts[i].slice(0, n), index: i };
-}
-
-const TYPED = SCENES.map((s) => s.topic);
+const MARQUEE = ["Ideas into documentaries", "Questions into explainers", "Stories into adventures", "Facts into must-watch videos", "Curiosity into channels"];
+const BARS = [40, 70, 55, 90, 35, 65, 80, 45, 60, 95, 50, 75, 30, 85, 55, 70, 40, 90, 60, 45, 80, 35, 65, 50];
 
 export default function CreateHero({ onPick, current }: { onPick: (topic: string) => void; current: string }) {
   const [selected, setSelected] = useState(0);
   const scene = SCENES[selected] ?? SCENES[0];
-  const typed = useTypewriter(TYPED);
   return (
     <>
-      {/* Poster grid: flat colour blocks separated by thick gutters */}
-      <section aria-label="Create video introduction" className="grid gap-3 rounded-[1.75rem] border-2 border-border bg-card p-3 text-accent-foreground lg:grid-cols-12">
-        <div className="relative overflow-hidden rounded-2xl bg-accent p-6 sm:p-9 lg:col-span-7 lg:row-span-2">
-          <p className="text-xs font-extrabold uppercase tracking-widest">Create video · Studio</p>
-          <h1 className="mt-4 font-display text-[2.6rem] font-extrabold uppercase leading-[0.92] tracking-tight sm:text-7xl lg:text-[5.2rem]">
-            Type it.<br /><span className="text-primary">Watch it.</span><br />Share it.
-          </h1>
-          <p className="mt-5 max-w-md text-sm font-semibold sm:text-base">One sentence becomes a finished video with a script, scenes, a narrator, music and captions.</p>
-          <Button asChild className="mt-6 rounded-none border-2 border-background bg-background px-6 text-foreground shadow-[5px_5px_0_hsl(var(--primary))] hover:bg-background/90">
-            <a href="#create-form">Start my video<ArrowDown className="h-4 w-4" /></a>
-          </Button>
-          <span className="absolute right-5 top-5 hidden rotate-6 rounded-full bg-primary px-5 py-2 text-xs font-extrabold uppercase text-primary-foreground sm:block">Flagship</span>
-        </div>
-
-        <div className="overflow-hidden rounded-2xl bg-background lg:col-span-5">
-          <div className="relative">
-            <img key={scene.img} src={scene.img} alt={scene.title} className="aspect-[16/10] w-full object-cover motion-safe:animate-kenburns" />
-            <span className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-[11px] font-extrabold uppercase text-primary-foreground"><span className="h-2 w-2 rounded-full bg-primary-foreground create-caret" />Preview</span>
+      <section aria-label="Create video introduction" className="tools-hero-grid relative -mx-4 border-b border-border/60 px-4 sm:-mx-8 sm:px-8">
+        <div className="relative grid items-center gap-14 py-10 lg:grid-cols-[0.95fr_1.05fr] lg:py-14">
+          <div className="relative z-10">
+            <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-accent/40 bg-accent/10 px-3 py-1.5 text-xs font-extrabold uppercase tracking-[0.18em] text-accent">
+              <Clapperboard className="h-3.5 w-3.5" /> Create video
+            </p>
+            <h1 className="max-w-2xl font-display text-5xl font-extrabold leading-[0.94] tracking-[-0.045em] sm:text-6xl xl:text-[5rem]">
+              One idea in.
+              <span className="mt-2 block text-primary">A whole video out.</span>
+            </h1>
+            <p className="mt-7 max-w-lg text-lg leading-relaxed text-muted-foreground">
+              Describe your story in a sentence. Vydora writes the script, paints every scene, adds a narrator, music and captions.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Button asChild size="lg" className="h-12 rounded-full px-7 shadow-elevated">
+                <a href="#create-form"><WandSparkles className="h-4 w-4" />Start my video</a>
+              </Button>
+              <Button asChild size="lg" variant="outline" className="h-12 rounded-full border-foreground/20 px-7">
+                <a href="#idea-inspiration">Browse ideas<ArrowDown className="h-4 w-4" /></a>
+              </Button>
+            </div>
+            <div className="mt-9 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold text-muted-foreground">
+              <span className="flex items-center gap-1.5"><Check className="h-3.5 w-3.5 text-accent" />No editing experience needed</span>
+              <span className="flex items-center gap-1.5"><Check className="h-3.5 w-3.5 text-accent" />Ready for YouTube</span>
+            </div>
           </div>
-          <div className={`flex items-center justify-between gap-3 p-4 ${scene.tone}`}>
-            <p className="font-display text-lg font-extrabold leading-tight">{scene.title}</p>
-            <Button size="sm" onClick={() => onPick(scene.topic)} className="shrink-0 rounded-none bg-foreground text-background hover:bg-foreground/90">Make this story<ArrowUpRight className="h-4 w-4" /></Button>
-          </div>
-        </div>
 
-        <div className="rounded-2xl bg-tools-lilac p-5 lg:col-span-5">
-          <p className="text-xs font-extrabold uppercase tracking-widest">Your idea</p>
-          <p className="mt-2 min-h-[3.5rem] rounded-lg bg-background p-3 font-mono text-sm text-foreground" aria-hidden>
-            {typed.text}<span className="create-caret text-primary">▍</span>
-          </p>
-          <p className="mt-2 text-xs font-semibold">Any idea works: a history, a mystery, a how-to or a whole new world.</p>
-        </div>
-
-        {/* Storyboard timeline */}
-        <div className="rounded-2xl bg-background p-4 text-foreground lg:col-span-12">
-          <div className="mb-3 flex items-center justify-between text-xs font-extrabold uppercase tracking-widest">
-            <span className="flex items-center gap-2"><Play className="h-4 w-4 text-primary" />Storyboard</span>
-            <span className="text-muted-foreground">Tap a scene</span>
-          </div>
-          <div className="relative grid grid-cols-3 gap-2" role="group" aria-label="Choose scene artwork">
-            <span aria-hidden className="create-playhead pointer-events-none absolute -bottom-1 -top-1 z-10 w-1 rounded bg-primary" />
-            {SCENES.map((s, i) => (
-              <button
-                key={s.title}
-                type="button"
-                aria-label={s.title}
-                aria-pressed={selected === i}
-                onClick={() => setSelected(i)}
-                className={`group overflow-hidden rounded-lg border-4 text-left transition-transform hover:-translate-y-1 ${selected === i ? "border-primary" : "border-border"}`}
-              >
-                <img src={s.img} alt="" className="aspect-[16/7] w-full object-cover" />
-                <span className={`flex items-center justify-between px-2 py-1 text-[11px] font-extrabold text-accent-foreground ${s.tone}`}><span>{String(i + 1).padStart(2, "0")}</span><span>{s.time}</span></span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5 lg:col-span-12">
-            {PIECES.map((p) => (
-              <div key={p.label} className="group flex items-center gap-3 rounded-2xl border border-border bg-background p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-foreground/30">
-                <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-border bg-card transition-transform duration-300 group-hover:-rotate-6 ${p.tone}`}><p.icon className="h-5 w-5" /></span>
-                <span><span className="block font-display text-sm font-bold text-foreground">{p.label}</span><span className="block text-xs text-muted-foreground">{p.note}</span></span>
+          <div className="relative mx-auto w-full max-w-[620px] pb-14 pt-6 lg:pb-10">
+            <div className="absolute left-[4%] top-[2%] h-[80%] w-[88%] rotate-6 rounded-[2rem] bg-accent" />
+            <div className="absolute -right-6 top-10 h-24 w-24 rounded-full border-[16px] border-tools-sky motion-safe:animate-[float_5s_ease-in-out_infinite]" />
+            <div className="relative ml-[3%] w-[91%] -rotate-2 overflow-hidden rounded-[1.75rem] border-2 border-foreground/15 bg-card transition-transform duration-500 hover:rotate-0">
+              <div className="flex items-center justify-between border-b border-border/70 px-4 py-3">
+                <span className="flex items-center gap-2 text-xs font-bold"><span className="h-2 w-2 animate-pulse-dot rounded-full bg-primary" />NOW CREATING</span>
+                <div className="flex gap-1.5" role="group" aria-label="Choose scene artwork">
+                  {SCENES.map((s, i) => (
+                    <button key={s.title} type="button" aria-label={s.title} aria-pressed={selected === i} onClick={() => setSelected(i)}
+                      className={`h-7 w-7 rounded-full text-[10px] font-extrabold transition-colors ${selected === i ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>
+                      {String(i + 1).padStart(2, "0")}
+                    </button>
+                  ))}
+                </div>
               </div>
-            ))}
+              <div className="relative aspect-video overflow-hidden">
+                <img key={scene.img} src={scene.img} alt={scene.title} className="h-full w-full object-cover motion-safe:animate-kenburns" />
+                <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between gap-4 rounded-xl border border-foreground/10 bg-background/90 p-3">
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-accent">{scene.kind}</p>
+                    <p className="mt-1 font-display text-lg font-bold sm:text-xl">{scene.title}</p>
+                  </div>
+                  <Button size="sm" onClick={() => onPick(scene.topic)} className="shrink-0 rounded-full"><Play className="h-3.5 w-3.5 fill-current" />Make this story</Button>
+                </div>
+              </div>
+              <div className="grid grid-cols-[1fr_auto] items-center gap-4 px-4 py-3">
+                <div className="flex h-7 items-center gap-1 overflow-hidden" aria-hidden>
+                  {BARS.map((h, i) => <span key={i} className="tools-wave-bar w-1 shrink-0 rounded-full bg-primary/80" style={{ height: `${h}%`, animationDelay: `${i * -70}ms` }} />)}
+                </div>
+                <span className="text-xs font-semibold tabular-nums text-muted-foreground">{scene.time}</span>
+              </div>
+            </div>
+            <div className="absolute bottom-0 left-0 flex -rotate-6 items-center gap-3 rounded-2xl bg-foreground px-4 py-3 text-background motion-safe:animate-[float_4s_ease-in-out_infinite]">
+              <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary text-primary-foreground"><Sparkles className="h-5 w-5" /></span>
+              <div><p className="text-xs font-medium opacity-70">From one sentence</p><p className="font-display text-sm font-bold">Script. Scenes. Sound. Done.</p></div>
+            </div>
+            <div className="absolute -bottom-1 right-0 hidden rotate-3 grid-cols-3 gap-1 rounded-xl border border-border bg-card p-2 sm:grid">
+              {SCENES.map((s, i) => <img key={s.img} src={s.img} alt="" className={`h-16 w-14 rounded-lg object-cover ${i === 1 ? "-translate-y-2" : ""}`} />)}
+            </div>
           </div>
+        </div>
       </section>
 
-      <section className="mt-10" aria-labelledby="idea-inspiration">
-        <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-primary">Ideas that work well</p>
-        <h2 id="idea-inspiration" className="mt-2 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">Need a spark? Start here.</h2>
-        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="marquee -mx-4 overflow-hidden bg-accent py-3 text-accent-foreground sm:-mx-8" aria-hidden>
+        <div className="marquee-track animate-marquee-left" style={{ animationDuration: "32s" }}>
+          {[0, 1].map((c) => <div key={c} className="flex shrink-0 items-center">{MARQUEE.map((m) => <span key={`${c}-${m}`} className="flex items-center whitespace-nowrap font-display text-sm font-extrabold uppercase tracking-wider"><span className="px-6">{m}</span><Sparkles className="h-4 w-4" /></span>)}</div>)}
+        </div>
+      </div>
+
+      <section className="mt-14" aria-labelledby="whats-included">
+        <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-primary">Everything included</p>
+        <h2 id="whats-included" className="mt-2 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">Five parts. Zero effort.</h2>
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
+          {PIECES.map((p) => (
+            <div key={p.label} className="group rounded-[1.5rem] border border-border bg-card p-5 transition-all duration-500 hover:-translate-y-1 hover:border-foreground/30">
+              <span className={`grid h-11 w-11 place-items-center rounded-xl border border-border bg-background transition-transform duration-300 group-hover:-rotate-6 ${p.tone}`}><p.icon className="h-5 w-5" /></span>
+              <p className="mt-4 font-display font-bold">{p.label}</p>
+              <p className="text-xs text-muted-foreground">{p.note}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="mt-14 scroll-mt-24" id="idea-inspiration" aria-labelledby="idea-heading">
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+          <div>
+            <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-primary">Ideas that work well</p>
+            <h2 id="idea-heading" className="mt-2 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">Need a spark? Start here.</h2>
+          </div>
+          <p className="max-w-sm text-sm text-muted-foreground">Tap any idea to drop it straight into your video.</p>
+        </div>
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {IDEAS.map((idea, n) => {
             const on = current.trim() === idea.topic;
             return (
-              <button
-                key={idea.label}
-                type="button"
-                aria-pressed={on}
-                onClick={() => onPick(idea.topic)}
-                className={`group relative flex min-h-[12rem] flex-col overflow-hidden rounded-[1.5rem] border bg-card p-5 text-left transition-all duration-500 hover:-translate-y-1 hover:border-foreground/30 ${on ? "border-primary" : "border-border"}`}
-              >
+              <button key={idea.label} type="button" aria-pressed={on} onClick={() => onPick(idea.topic)}
+                className={`group flex min-h-[11rem] flex-col rounded-[1.5rem] border bg-card p-5 text-left transition-all duration-500 hover:-translate-y-1 hover:border-foreground/30 ${on ? "border-primary" : "border-border"}`}>
                 <span className="flex items-center justify-between">
                   <span className={`grid h-11 w-11 place-items-center rounded-xl border border-border bg-background transition-transform duration-300 group-hover:-rotate-6 ${idea.tone}`}><idea.icon className="h-5 w-5" /></span>
                   <span className="text-[10px] font-bold tabular-nums tracking-[0.2em] text-muted-foreground">{String(n + 1).padStart(2, "0")}</span>
                 </span>
                 <span className={`mt-5 text-[10px] font-extrabold uppercase tracking-[0.2em] ${idea.tone}`}>{idea.label}</span>
-                <span className="mt-1.5 font-display text-base font-bold leading-snug text-foreground">{idea.topic}</span>
-                <span className="mt-auto inline-flex items-center gap-2 pt-4 text-xs font-extrabold text-foreground">
+                <span className="mt-1.5 font-display text-base font-bold leading-snug">{idea.topic}</span>
+                <span className="mt-auto inline-flex items-center gap-2 pt-4 text-xs font-extrabold">
                   {on ? "Selected" : "Use this idea"}
                   <span className={`grid h-7 w-7 place-items-center rounded-full transition-transform duration-300 group-hover:translate-x-1 group-hover:-rotate-12 ${on ? "bg-primary text-primary-foreground" : "bg-foreground text-background"}`}><ArrowUpRight className="h-3.5 w-3.5" /></span>
                 </span>
