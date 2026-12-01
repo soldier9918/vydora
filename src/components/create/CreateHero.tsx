@@ -10,6 +10,7 @@ import c_narrator from "@/assets/create/card-narrator.jpg.asset.json";
 import c_music from "@/assets/create/card-music.jpg.asset.json";
 import c_captions from "@/assets/create/card-captions.jpg.asset.json";
 import c_atlantis from "@/assets/create/card-atlantis.jpg.asset.json";
+import galaxy from "@/assets/create/space-galaxy.jpg.asset.json";
 import c_mars from "@/assets/create/card-mars.jpg.asset.json";
 import c_area51 from "@/assets/create/card-area51.jpg.asset.json";
 import c_money from "@/assets/create/card-money.jpg.asset.json";
@@ -30,7 +31,7 @@ const PIECES = [
 ];
 const IDEAS = [
   { icon: Castle, label: "Lost worlds", img: c_atlantis.url, topic: "The lost city of Atlantis: myth or memory?", tone: "bg-tools-sky", text: "text-tools-sky" },
-  { icon: Rocket, label: "Space", img: c_mars.url, topic: "What daily life on a Mars colony in 2050 would be like", tone: "bg-tools-pink", text: "text-tools-pink" },
+  { icon: Rocket, label: "Space", img: c_mars.url, bg: galaxy.url, topic: "What daily life on a Mars colony in 2050 would be like", tone: "bg-tools-pink", text: "text-tools-pink" },
   { icon: Eye, label: "Mysteries", img: c_area51.url, topic: "What really happens inside Area 51", tone: "bg-tools-lilac", text: "text-tools-lilac" },
   { icon: Coins, label: "Money", img: c_money.url, topic: "How compound interest quietly makes people rich", tone: "bg-accent", text: "text-accent" },
   { icon: Plane, label: "Travel", img: c_tokyo.url, topic: "24 hours in Tokyo: the city that never stops", tone: "bg-tools-orange", text: "text-tools-orange" },
@@ -156,7 +157,8 @@ export default function CreateHero({ onPick, current }: { onPick: (topic: string
             const whole = v === 1;
             return (
               <button key={idea.label} type="button" aria-pressed={on} onClick={() => onPick(idea.topic)}
-                className={`group flex flex-col overflow-hidden rounded-[1.75rem] border text-left transition-transform duration-500 hover:-translate-y-1 ${whole ? `${idea.tone} border-transparent text-accent-foreground` : "border-border/70 bg-card"} ${on ? "outline outline-4 outline-offset-4 outline-primary" : ""}`}>
+                style={"bg" in idea && idea.bg ? { backgroundImage: `url(${idea.bg})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}
+                className={`group flex flex-col overflow-hidden rounded-[1.75rem] border text-left transition-transform duration-500 hover:-translate-y-1 ${whole ? `${"bg" in idea && idea.bg ? "text-foreground" : `${idea.tone} text-accent-foreground`} border-transparent` : "border-border/70 bg-card"} ${on ? "outline outline-4 outline-offset-4 outline-primary" : ""}`}>
                 {v === 0 && (
                   <div className={`relative h-60 overflow-hidden ${idea.tone}`}>
                     <p className="absolute left-5 top-4 text-[11px] font-extrabold uppercase tracking-[0.2em] text-accent-foreground">One idea. One video.</p>
@@ -184,7 +186,7 @@ export default function CreateHero({ onPick, current }: { onPick: (topic: string
                     </span>
                   </div>
                 )}
-                <div className="flex flex-1 flex-col p-6">
+                <div className={`flex flex-1 flex-col p-6 ${"bg" in idea && idea.bg ? "m-5 mt-auto flex-none rounded-2xl bg-background/80 p-5" : ""}`}>
                   <idea.icon className={`h-6 w-6 ${whole ? "" : idea.text}`} />
                   <p className="mt-4 font-display text-2xl font-extrabold">{idea.label}</p>
                   <p className={`mt-2 text-sm leading-relaxed ${whole ? "opacity-80" : "text-muted-foreground"}`}>{idea.topic}</p>
