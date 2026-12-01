@@ -9,6 +9,7 @@ import { VoiceSelect } from "@/components/VoiceSelect";
 import { ACCENTS, NARRATION_SPEEDS } from "@/lib/voiceStyle";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import ArticleHero from "@/components/article/ArticleHero";
 import SiteHeader from "@/components/SiteHeader";
 import RatioSelect from "@/components/RatioSelect";
 import { Button } from "@/components/ui/button";
@@ -471,8 +472,8 @@ export default function Create({ fromUrl = false, adMode = false, onPlan, planEx
   return (
     <div className="min-h-screen">
       <SiteHeader />
-      <main className="container max-w-4xl py-10">
-        <div className="flex flex-wrap items-end justify-between gap-3">
+      <main className={`container py-10 ${fromUrl && !onPlan ? "max-w-5xl" : "max-w-4xl"}`}>
+        {fromUrl && !onPlan ? <ArticleHero current={url} onPick={(u) => { setUrl(u); document.getElementById("url")?.focus(); }} /> : <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-4xl font-extrabold">{adMode ? "Product ads" : fromUrl ? "Article to video" : "Create video"}</h1>
             <p className="mt-2 text-muted-foreground">{adMode ? "Add your website link or product details, plus photos or screenshots. AI writes a persuasive advert script with a narrator and builds the scenes." : fromUrl ? "Paste a link to a blog post, news story or Wikipedia article. AI reads it, summarises it and writes a ready-to-render scene script." : "Describe your idea. AI writes the script, then makes the scenes and voiceover."}</p>
@@ -480,9 +481,9 @@ export default function Create({ fromUrl = false, adMode = false, onPlan, planEx
           <Button variant="outline" asChild className="shrink-0">
             <Link to="/dashboard" className="inline-flex items-center gap-1.5"><Play className="h-4 w-4" />My videos</Link>
           </Button>
-        </div>
+        </div>}
 
-        {!adMode && <div className="mt-4 flex gap-2 text-sm">
+        {!adMode && <div id={fromUrl ? "article-form" : undefined} className="mt-6 flex scroll-mt-24 gap-2 text-sm">
           <Link to="/create" className={`rounded-full border px-3 py-1 ${!fromUrl ? "border-primary text-primary" : "border-border text-muted-foreground hover:text-foreground"}`}>From an idea</Link>
           <Link to="/from-url" className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 ${fromUrl ? "border-primary text-primary" : "border-border text-muted-foreground hover:text-foreground"}`}><Link2 className="h-3.5 w-3.5" />From a link</Link>
         </div>}
