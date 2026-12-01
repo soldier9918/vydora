@@ -133,3 +133,22 @@
 @keyframes create-hue { to { background-position: 200% 0; } }
 .create-rainbow { background-image: linear-gradient(90deg, hsl(var(--primary)), hsl(var(--tools-orange)), hsl(var(--tools-pink)), hsl(var(--tools-lilac)), hsl(var(--tools-sky)), hsl(var(--primary))); background-size: 200% 100%; animation: create-hue 6s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .create-drift, .create-caption, .create-progress, .create-rainbow { animation: none; } .create-caption { opacity: 1; } }
+
+/* Ambient Sound Studio: moving ocean + rain */
+@layer components {
+  .amb-sea { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  .amb-wave { position: absolute; left: 0; width: 200%; height: 9rem; bottom: 0; background-repeat: repeat-x; background-size: 50% 100%; animation: amb-wave 14s linear infinite; }
+  .amb-wave-2 { animation-duration: 22s; animation-direction: reverse; opacity: .6; bottom: .75rem; }
+  .amb-wave-3 { animation-duration: 30s; opacity: .4; bottom: 1.5rem; }
+  @keyframes amb-wave { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  .amb-drop { position: absolute; top: -12%; width: 1.5px; height: 4.5rem; border-radius: 9999px; background: linear-gradient(to bottom, transparent, hsl(195 100% 85% / .7)); animation: amb-rain linear infinite; }
+  @keyframes amb-rain { to { transform: translateY(125vh); } }
+  .amb-ripple { position: absolute; border-radius: 9999px; border: 1.5px solid hsl(185 100% 80% / .5); animation: amb-ripple 4s ease-out infinite; }
+  @keyframes amb-ripple { from { transform: scale(.2); opacity: 1; } to { transform: scale(2.6); opacity: 0; } }
+  .amb-float { animation: amb-float 7s ease-in-out infinite; }
+  @keyframes amb-float { 50% { transform: translateY(-10px); } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .amb-wave, .amb-drop, .amb-ripple, .amb-float { animation: none !important; }
+  .amb-drop { display: none; }
+}
