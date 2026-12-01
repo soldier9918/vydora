@@ -26,6 +26,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { clearCreateDraft, readCreateDraft, saveCreateDraft } from "@/lib/createDraft";
 import { useAccount } from "@/lib/account";
 import CreditsRequired from "@/components/CreditsRequired";
+import CreatePaymentModal from "@/components/CreatePaymentModal";
+import { canStartCreateGeneration } from "@/lib/createPayment";
 import { MAX_SCENES_BY_TIER, MAX_SECONDS_BY_TIER, voiceAllowed, scenesAllowedForPlan, lengthAllowedForPlan, qualityAllowedForPlan, FREE_MAX_SCENES } from "@/lib/tiers";
 import { lengthPlanLabel, LENGTH_PLAN_SUMMARY } from "@/lib/tiers";
 import { VIDEO_LENGTHS, formatSeconds, isLengthAllowed, secondsPerScene, minScenesForSeconds, maxScenesForSeconds } from "@/lib/durations";
@@ -47,6 +49,7 @@ const AD_IMG_TYPES = ["image/png", "image/jpeg", "image/webp"];
 
 export default function Create({ fromUrl = false, adMode = false, onPlan, planExtra }: { fromUrl?: boolean; adMode?: boolean; onPlan?: (topic: string, settings: PlanSettings) => Promise<boolean>; planExtra?: ReactNode }) {
   const navigate = useNavigate();
+  const createPage = window.location.pathname === "/create" && !fromUrl && !adMode && !onPlan;
   const { user, loading: authLoading } = useAuth();
   const [init] = useState(initialSettings);
   const g = (k: string, d: string) => (typeof init[k] === "string" ? (init[k] as string) : d);
@@ -60,7 +63,9 @@ export default function Create({ fromUrl = false, adMode = false, onPlan, planEx
   const [quality, setQuality] = useState<string>(g("quality", DEFAULT_QUALITY));
   const [mood, setMood] = useState<string>(g("mood", "none"));
   const [length, setLength] = useState(g("length", adMode ? "300" : "60"));
-  const { data: account } = useAccount();
+  const { data: account, refetch: refreshAccount } = useAccount();
+  const [paymentOpen, setPaymentOpen] = useState(false);
+  const [checking, setChecking] = useState(false);
   const pro = account?.pro ?? false;
   const tier = account?.tier ?? "free";
   const generationAllowed = account?.canGenerate === true;
@@ -77,7 +82,7 @@ export default function Create({ fromUrl = false, adMode = false, onPlan, planEx
   const lengthOk = isLengthAllowed(Number(length), Number(scenes));
   const [useFacts, setUseFacts] = useState(init.useFacts === true);
   const [url, setUrl] = useState("");
-  const [template, setTemplate] = useState<string | null>(null);
+  const [template, setTemplate] = useState<string | null>(g("template", "") || null);
   const [accent, setAccent] = useState(g("accent", "none"));
   const [speed, setSpeed] = useState(g("speed", "1"));
   const [busy, setBusy] = useState(false);
@@ -95,6 +100,29 @@ export default function Create({ fromUrl = false, adMode = false, onPlan, planEx
     setAdImages((cur) => [...cur, ...ok].slice(0, Number(scenes)));
   };
   const [suggesting, setSuggesting] = useState(false);
+
+  const savePreparedDraft = () => {
+    const saved = saveCreateDraft({ topic, settings: { style, voice, tone, scenes, caption, ratio, quality, mood, length, accent, speed, useFacts, template: template ?? "" } });
+    if (!saved) toast.error("Your video couldn't be saved. Please keep this page open and try again.");
+    return saved;
+  };
+
+  useEffect(() => {
+    if (!createPage) return;
+    saveCreateDraft({ topic, settings: { style, voice, tone, scenes, caption, ratio, quality, mood, length, accent, speed, useFacts, template: template ?? "" } });
+  }, [createPage, topic, style, voice, tone, scenes, caption, ratio, quality, mood, length, accent, speed, useFacts, template]);
+
+  useEffect(() => {
+    if (!createPage) return;
+    const params = new URLSearchParams(window.location.search);
+    const checkout = params.get("checkout");
+    if (!checkout) return;
+    if (checkout === "success") toast.info("Your video settings are saved. Credits appear after payment is confirmed. Click Generate video when you're ready.");
+    if (checkout === "cancelled") toast.info("Checkout cancelled. Your prepared video is still here.");
+    params.delete("checkout");
+    navigate({ pathname: "/create", search: params.toString() }, { replace: true });
+    if (user) void refreshAccount();
+  }, [createPage, navigate, refreshAccount, user]);
 
   const signUpWithDraft = () => {
     const saved = saveCreateDraft({ topic, settings: { style, voice, tone, scenes, caption, ratio, quality, mood, length, accent, speed, useFacts } });
@@ -117,6 +145,7 @@ export default function Create({ fromUrl = false, adMode = false, onPlan, planEx
 
   const create = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy || checking) return;
     if (!user && !onPlan) { signUpWithDraft(); return; }
     if (onPlan) {
       setBusy(true);
@@ -125,8 +154,16 @@ export default function Create({ fromUrl = false, adMode = false, onPlan, planEx
       if (ok) setTopic("");
       return;
     }
-    if (!generationAllowed) { toast.error("Top up £5 or subscribe before generating a video."); return; }
-    if (!creditsOk) { toast.error(`This video needs ${estCost} credits and you have ${account?.balance ?? 0}.`); return; }
+    if (createPage) {
+      setChecking(true);
+      const fresh = await refreshAccount();
+      setChecking(false);
+      if (fresh.isError || !fresh.data) { toast.error("Couldn't check your credits. Please try again."); return; }
+      if (!canStartCreateGeneration(fresh.data, estCost)) { setPaymentOpen(true); return; }
+    } else {
+      if (!generationAllowed) { toast.error("Top up £5 or subscribe before generating a video."); return; }
+      if (!creditsOk) { toast.error(`This video needs ${estCost} credits and you have ${account?.balance ?? 0}.`); return; }
+    }
     setBusy(true);
     const started = new Date(Date.now() - 5000).toISOString();
     let moved = false;
@@ -172,8 +209,8 @@ export default function Create({ fromUrl = false, adMode = false, onPlan, planEx
 
   const formEl = (
         <>
-        {!onPlan && !user && !authLoading && <p className="mt-6 text-sm text-muted-foreground">Create a free account to continue — you get 20 credits, just short of the smallest video. AI generation requires a £5 top-up (125 credits) or a paid subscription.</p>}
-        {!onPlan && account && !account.isAdmin && (!generationAllowed || account.balance === 0) && (
+        {!createPage && !onPlan && !user && !authLoading && <p className="mt-6 text-sm text-muted-foreground">Create a free account to continue — you get 20 credits, just short of the smallest video. AI generation requires a £5 top-up (125 credits) or a paid subscription.</p>}
+        {!createPage && !onPlan && account && !account.isAdmin && (!generationAllowed || account.balance === 0) && (
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/50 bg-primary/10 p-4 text-sm">
             <p><span className="font-semibold">Credits needed to generate.</span> You have {account.balance} credits. Top up from £5 (125 credits) or choose a plan before you set up your video.</p>
             <div className="flex gap-2"><Button size="sm" asChild><Link to="/billing?topup=5#top-ups">Top up £5</Link></Button><Button size="sm" variant="outline" asChild><Link to="/pricing">View plans</Link></Button></div>
@@ -373,12 +410,12 @@ export default function Create({ fromUrl = false, adMode = false, onPlan, planEx
             <span className="text-muted-foreground">Estimated cost (script, images, voiceovers, quality)</span>
             <Link to="/pricing" className="font-display font-bold text-primary hover:underline">⚡ {estCost} credits</Link>
           </p>
-          {!onPlan && account && (!generationAllowed || !creditsOk) && <CreditsRequired balance={account.balance} required={estCost} />}
+          {!createPage && !onPlan && account && (!generationAllowed || !creditsOk) && <CreditsRequired balance={account.balance} required={estCost} />}
           {!pro && <p className="text-xs text-muted-foreground">Free plan: 4 narrators, up to {FREE_MAX_SCENES} scenes, 2 Minute videos and 720p. <Link to="/billing" className="text-primary underline">Subscribe to a plan</Link> to unlock every narrator and longer videos ({adMode ? "product ads up to 5 Minutes and 20 scenes" : "Creator: 20 Minutes, Pro: 60 Minutes"}, plus 1080p on Pro).</p>}
           {!onPlan && !user ? (
             <Button type="button" size="lg" className="h-auto min-h-12 whitespace-normal" onClick={signUpWithDraft} disabled={authLoading}>Sign up to generate this video</Button>
           ) : (
-            <Button type="submit" size="lg" disabled={busy || !lengthOk || !tierOk || !creditsOk || (!onPlan && !generationAllowed)}>{onPlan ? (busy ? "Adding…" : "Add to plan") : busy ? "Writing your script…" : "Generate video"}</Button>
+            <Button type="submit" size="lg" disabled={busy || checking || !lengthOk || !tierOk || (!createPage && (!creditsOk || (!onPlan && !generationAllowed)))}>{onPlan ? (busy ? "Adding…" : "Add to plan") : busy ? "Writing your script…" : checking ? "Checking credits…" : "Generate video"}</Button>
           )}
         </form>
         </>
@@ -405,6 +442,7 @@ export default function Create({ fromUrl = false, adMode = false, onPlan, planEx
         </div>}
 
         {formEl}
+        {createPage && paymentOpen && <CreatePaymentModal balance={account?.balance ?? 0} required={estCost} onClose={() => setPaymentOpen(false)} saveDraft={savePreparedDraft} />}
         {fromUrl && (
           <section className="mt-6 rounded-xl border border-border bg-card p-6 text-sm">
             <h2 className="font-display text-lg font-bold">Troubleshooting</h2>

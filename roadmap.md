@@ -51,6 +51,11 @@
 - [x] Show an accurate £5 / 125-credit breakdown on Pricing, without implying paid features are unlocked (720p Free; 1080p Pro).
 - [x] Verify signed-out signup, signed-in draft recovery, pricing links and desktop/mobile layout; 37 relevant tests passed, no AI spend or payments. Mobile visitor banner excluded.
 
+# Create video payment prompt
+- [x] Remove upfront warnings only on /create; refresh server eligibility and balance on Generate; retain estimated cost and all existing plan restrictions.
+- [x] Add all existing top-up amounts, minimum £5 and sufficient default; preserve complete draft through fixed Create checkout return, never auto-generate.
+- [x] Verify signed-in unpaid setup and simulated cancelled/confirmed checkout on desktop/mobile; 464 tests pass, including unchanged Stripe awards. No real payments, account credit changes or paid AI calls.
+
 # Conversion analytics
 - [x] Add isolated event, attribution and payment analytics with admin-only reporting and historical reconstruction: 87 registrations and 9 ledger-proven payment rows, unknown historical money left unknown.
 - [x] Instrument consented pricing and purchase actions; observe existing Stripe checkout/webhook without changing awards.

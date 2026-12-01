@@ -14,6 +14,14 @@ describe("visitor creation drafts", () => {
     clearCreateDraft();
     expect(readCreateDraft()).toBeNull();
   });
+  it("retains the entire prepared video across checkout success, cancellation and reload", () => {
+    const draft = { topic: "Why stars shine", settings: { template: "history", style: "Cinematic", voice: "Kore", tone: "engaging", scenes: "5", caption: "typewriter", ratio: "9:16", quality: "720p", mood: "uplifting", length: "60", accent: "british", speed: "1.2", useFacts: true } };
+    saveCreateDraft(draft);
+    for (const returnPath of ["/create?checkout=success", "/create?checkout=cancelled", "/create"]) {
+      window.history.replaceState({}, "", returnPath);
+      expect(readCreateDraft()).toEqual(draft);
+    }
+  });
   it("ignores malformed stored data", () => {
     sessionStorage.setItem(CREATE_DRAFT_KEY, "not-json");
     expect(readCreateDraft()).toBeNull();

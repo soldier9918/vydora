@@ -2,6 +2,7 @@ import { z } from "npm:zod@3";
 import { corsHeaders, json, getUserClient, adminClient } from "../_shared/common.ts";
 import { stripe, TIER_PRICE, returnOrigin, TOPUP_CREDITS_PER_GBP, LIVE, billingBlocked } from "../_shared/stripe.ts";
 import { observeCheckout, safeObservation } from "../_shared/conversionAnalytics.ts";
+import { checkoutReturnUrls } from "../_shared/checkoutReturn.ts";
 
 const Body = z.union([
   z.object({ plan: z.enum(["creator", "pro"]) }),
@@ -42,10 +43,7 @@ Deno.serve(async (req) => {
       await db.from("user_subscriptions").insert({ user_id: userId, stripe_customer_id: customerId, status: "incomplete", livemode: LIVE });
     }
     const origin = returnOrigin(req);
-    const urls = {
-      success_url: `${origin}/billing?checkout=success`,
-      cancel_url: `${origin}/billing?checkout=cancelled`,
-    };
+    const urls = checkoutReturnUrls(origin, incoming.return_path);
 
     if (isTopUp) {
       const amount = parsed.data.amount_gbp;

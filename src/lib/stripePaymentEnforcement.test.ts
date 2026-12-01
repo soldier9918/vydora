@@ -93,4 +93,25 @@ describe("real payment handlers with simulated Stripe confirmations", () => {
     expect(state.checkout).toHaveBeenCalledWith(expect.objectContaining({mode:"payment",metadata:expect.objectContaining({credits:"125"}),line_items:[expect.objectContaining({price_data:expect.objectContaining({unit_amount:500,currency:"gbp"})})]}));
     expect(state.grants).toHaveLength(0);
   });
+  it("Create checkout changes only the return destination, not its price or credit award", async () => {
+    if (!checkout) throw Error("Missing checkout handler");
+    const response = await checkout(new Request("https://example.com", { method: "POST", body: JSON.stringify({ amount_gbp: 10, return_path: "/create" }) }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ credits: 250 });
+    expect(state.checkout).toHaveBeenCalledWith(expect.objectContaining({
+      mode: "payment", success_url: "https://example.com/create?checkout=success", cancel_url: "https://example.com/create?checkout=cancelled",
+      metadata: expect.objectContaining({ credits: "250" }),
+      line_items: [expect.objectContaining({ price_data: expect.objectContaining({ unit_amount: 1000, currency: "gbp" }) })],
+    }));
+    expect(state.grants).toHaveLength(0);
+  });
+  it("subscription and other checkout callers retain their Billing return", async () => {
+    if (!checkout) throw Error("Missing checkout handler");
+    for (const body of [{ plan: "creator" }, { plan: "pro" }, { amount_gbp: 5 }]) {
+      const response = await checkout(new Request("https://example.com", { method: "POST", body: JSON.stringify(body) }));
+      expect(response.status).toBe(200);
+      expect(state.checkout).toHaveBeenLastCalledWith(expect.objectContaining({ success_url: "https://example.com/billing?checkout=success", cancel_url: "https://example.com/billing?checkout=cancelled" }));
+    }
+    expect(state.grants).toHaveLength(0);
+  });
 });
