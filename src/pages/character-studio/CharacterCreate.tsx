@@ -16,7 +16,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useAccount } from "@/lib/account";
 import { useCharacters } from "@/lib/useCharacters";
 import { canStartCreateGeneration } from "@/lib/createPayment";
-import { VOICES, animateScene, generateSceneAsset, signedUrls } from "@/lib/videoApi";
+import { VOICES, animateScene, generateCharacterBackground, generateSceneAsset, signedUrls } from "@/lib/videoApi";
 import {
   BACKDROPS, CAMERAS, IMAGE_TYPES, MAX_IMAGE_BYTES, MAX_SCENES, characterVideoCost, compositeScene, motionForScenes, moveScene, newScene,
   addDialogueLine, rememberProject, rememberedProject, scenePrompt, voiceCastOf, type CharacterMode, type StoryScene,
@@ -42,6 +42,8 @@ export default function CharacterCreate() {
   const [saving, setSaving] = useState(false);
   const [progress, setProgress] = useState<string | null>(null);
   const [payment, setPayment] = useState<{ balance: number; required: number } | null>(null);
+  const [aiBg, setAiBg] = useState<{ scene: number; text: string } | null>(null);
+  const [aiBgBusy, setAiBgBusy] = useState(false);
   const bgInput = useRef<HTMLInputElement>(null);
   const bgTarget = useRef<number>(0);
 
@@ -99,6 +101,22 @@ export default function CharacterCreate() {
     setBgUrls({ ...bgUrls, ...(await signedUrls([path])) });
     update(bgTarget.current, { background: { kind: "image", path } });
     if (bgInput.current) bgInput.current.value = "";
+  };
+
+  const makeAiBackground = async () => {
+    if (!aiBg || aiBgBusy) return;
+    if (aiBg.text.trim().length < 3) return toast.error("Describe the background you want.");
+    setAiBgBusy(true);
+    try {
+      const { path } = await generateCharacterBackground(aiBg.text.trim(), aspect);
+      const signed = await signedUrls([path]);
+      setBgUrls((u) => ({ ...u, ...signed }));
+      update(aiBg.scene, { background: { kind: "image", path } });
+      setAiBg(null);
+      void refreshAccount();
+      toast.success("Your AI background is ready. Save the project to keep it.");
+    } catch (e) { toast.error((e as Error).message || "Couldn't create the background."); }
+    finally { setAiBgBusy(false); }
   };
 
   const toggleCharacter = (i: number, id: string) => {
@@ -195,7 +213,14 @@ export default function CharacterCreate() {
                 </div>
                 <div className="flex flex-wrap gap-2">{BACKDROPS.map((b) => <button key={b.value} type="button" aria-label={`${b.label} background`} title={b.label} onClick={() => update(i, { background: { kind: "colour", value: b.value } })}
                   className={`h-7 w-7 rounded-full border-2 ${s.background.kind === "colour" && s.background.value === b.value ? "border-primary" : "border-border"}`} style={{ background: b.value }} />)}
-                  <Button type="button" size="sm" variant="outline" onClick={() => { bgTarget.current = i; bgInput.current?.click(); }}><ImagePlus className="h-4 w-4" />Background image</Button></div>
+                  <Button type="button" size="sm" variant="outline" onClick={() => { bgTarget.current = i; bgInput.current?.click(); }}><ImagePlus className="h-4 w-4" />Background image</Button>
+                  <Button type="button" size="sm" variant="outline" onClick={() => setAiBg(aiBg?.scene === i ? null : { scene: i, text: s.description })}><Sparkles className="h-4 w-4" />AI background (3 credits)</Button></div>
+                {aiBg?.scene === i && <div className="space-y-2 rounded-md border border-primary/40 p-3">
+                  <Label htmlFor={`aibg-${s.id}`}>Describe the background</Label>
+                  <Textarea id={`aibg-${s.id}`} maxLength={600} value={aiBg.text} onChange={(e) => setAiBg({ scene: i, text: e.target.value })} placeholder="An underwater coral reef with sunbeams and bubbles" />
+                  <p className="text-xs text-muted-foreground">Only the setting is drawn, with space at the bottom for your characters. Costs 3 credits; failed attempts are refunded.</p>
+                  <div className="flex gap-2"><Button type="button" size="sm" disabled={aiBgBusy} onClick={makeAiBackground}>{aiBgBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}{aiBgBusy ? "Creating…" : "Generate background"}</Button>
+                    <Button type="button" size="sm" variant="ghost" disabled={aiBgBusy} onClick={() => setAiBg(null)}>Cancel</Button></div></div>}
                 <div><Label className="mb-2 block">Characters in this scene</Label>
                   <div className="flex flex-wrap gap-2">{cast?.list.map((c) => { const on = s.characters.some((p) => p.characterId === c.id);
                     return <button key={c.id} type="button" aria-pressed={on} onClick={() => toggleCharacter(i, c.id)} className={`flex items-center gap-2 rounded-full border px-2 py-1 text-sm ${on ? "border-primary bg-primary/10 text-primary" : "border-border"}`}>

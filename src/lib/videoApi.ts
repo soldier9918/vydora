@@ -162,6 +162,9 @@ export const generateThumbnail = (videoId: string, opts?: { mode?: "text"; text?
 export const generateSceneAsset = (sceneId: string, kind: "image" | "audio") =>
   invoke<{ path: string }>("scene-asset", { sceneId, kind });
 
+export const generateCharacterBackground = (description: string, aspect: "16:9" | "9:16") =>
+  invoke<{ path: string }>("character-background", { description, aspect });
+
 export const websiteSceneImage = (sceneId: string, mode: "auto" | "url", url?: string) =>
   invoke<{ path: string; url: string }>("scene-website", { sceneId, mode, url });
 
