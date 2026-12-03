@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { queryClient } from "@/lib/queryClient";
 import { showCreditNotice } from "@/lib/creditNotice";
+import type { FullStoryInput, FullStoryResult } from "../../supabase/functions/_shared/characterStory";
 
 export const STYLES = [
   "Documentary",
@@ -167,6 +168,9 @@ export const generateCharacterBackground = (description: string, aspect: "16:9" 
 
 export const generateCharacterStory = (input: { idea: string; cast: { name: string; about: string }[]; scenes: { description: string; action: string; characters: string[]; seconds: number }[] }) =>
   invoke<{ narrations: string[] }>("character-story", input);
+
+export const generateCharacterFullStory = (input: FullStoryInput) =>
+  invoke<FullStoryResult>("character-story", input);
 
 export const websiteSceneImage = (sceneId: string, mode: "auto" | "url", url?: string) =>
   invoke<{ path: string; url: string }>("scene-website", { sceneId, mode, url });

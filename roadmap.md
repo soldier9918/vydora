@@ -107,3 +107,8 @@ Validation: real disposable-account character write denial, atomic 22-scene cap 
 - [x] Homepage hero now shows the Black Friday deal across the full hero with the offer, end date and purchase links; no prices, credits or Stripe behaviour changed.
 - [ ] Apply the Black Friday discount in Stripe when the offer is confirmed (hero advertises the deal only for now).
 - [x] Black Friday hero shows for 5 seconds only, then the normal homepage hero returns.
+
+# Character Studio full AI story
+- [x] Add optional idea, cast, scene count, total length, narrator/character speech and music controls.
+- [x] Generate and validate a complete editable story with settings preserved through saving and video creation.
+- [x] Test full/blank requests, dialogue modes, limits and refunds; 40 tests passed. Signed-in simulated generation and real disposable-project save/readback verified; mobile no overflow. No paid AI call or existing project, payment or credit change made.
