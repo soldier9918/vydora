@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight, BookOpen, Castle, Check, Clapperboard, Download, Film, GraduationCap, Image as ImageIcon, Library, Loader2,
-  Move, Plus, Save, Sparkles, Upload, Users, Wand2, X, Youtube, Info, PenLine,
+  Move, Plus, Save, Eraser, Undo2, Sparkles, Upload, Users, Wand2, X, Youtube, Info, PenLine,
 } from "lucide-react";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
@@ -17,6 +17,10 @@ import classroom from "@/assets/character-studio/classroom.jpg.asset.json";
 import castle from "@/assets/character-studio/castle.jpg.asset.json";
 import goodRef from "@/assets/character-studio/good.jpg.asset.json";
 import badRef from "@/assets/character-studio/bad.jpg.asset.json";
+import barnabyCut from "@/assets/character-studio/barnaby-cut.png.asset.json";
+import barnabyWhite from "@/assets/character-studio/barnaby-white.jpg.asset.json";
+import froggyCut from "@/assets/character-studio/froggy-cut.png.asset.json";
+import froggyWhite from "@/assets/character-studio/froggy-white.jpg.asset.json";
 
 const SCENES = [
   { src: forest.url, label: "Magical forest" },
@@ -31,6 +35,19 @@ const STEPS = [
   { icon: PenLine, title: "Create", text: "Write a story and configure individual scenes." },
   { icon: Wand2, title: "Animate", text: "Choose Exact or AI animation mode." },
   { icon: Download, title: "Export", text: "Render and download your completed video." },
+];
+
+const CUTOUT_STEPS = [
+  { icon: Upload, title: "Upload on white or transparent", text: "Use a PNG with a see-through background, or artwork on plain white. Coloured, dark or busy backgrounds are turned down with an explanation." },
+  { icon: Wand2, title: "White is removed for you", text: "The white touching the edges of your image is cleared automatically, so your character sits cleanly in any scene." },
+  { icon: Eraser, title: "Click leftover white patches", text: "Press Remove white under the image, then click any white still trapped, like a gap between an arm and the body or between the legs." },
+  { icon: Undo2, title: "Undo, redo or start over", text: "Only white joined to the spot you click is cleared, so white eyes and details stay. Made a mistake? Undo it, or Reset." },
+  { icon: Save, title: "Apply and save", text: "Press Apply, check the preview on the chequered background, then Save character." },
+];
+
+const EXAMPLES = [
+  { name: "Captain Barnaby", text: "A swashbuckling bunny pirate", white: barnabyWhite.url, cut: barnabyCut.url, scene: castle.url, sceneLabel: "Fantasy castle" },
+  { name: "Froggy", text: "A cheerful frog in a sun hat", white: froggyWhite.url, cut: froggyCut.url, scene: garden.url, sceneLabel: "Sunny garden" },
 ];
 
 const GUIDE = [
@@ -220,6 +237,35 @@ export default function CharacterStudio() {
               <span className="absolute left-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-destructive text-destructive-foreground"><X className="h-4 w-4" /></span></div>
               <figcaption className="mt-2 text-sm"><b>Unsuitable</b><span className="block text-muted-foreground">Several characters, busy, cropped</span></figcaption></figure>
           </div>
+        </section>
+
+        {/* Cutout guide */}
+        <section>
+          <h2 className="text-center font-display text-3xl font-bold">How to Remove the White Background</h2>
+          <p className="mx-auto mt-2 max-w-2xl text-center text-muted-foreground">Your character is placed on top of each scene, so any white left in the image shows up as a white box. Here's how to get a clean cut-out.</p>
+          <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            {CUTOUT_STEPS.map((s, i) => <li key={s.title} className="rounded-xl border border-border bg-card p-5">
+              <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-primary-foreground"><s.icon className="h-5 w-5" /></div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-primary">Step {i + 1}</p>
+              <h3 className="font-display font-semibold">{s.title}</h3>
+              <p className="mt-1 text-sm text-muted-foreground">{s.text}</p>
+            </li>)}
+          </ol>
+          <p className="mt-4 flex gap-2 rounded-lg bg-muted p-3 text-sm text-muted-foreground"><Info className="h-4 w-4 shrink-0" />Characters saved before automatic removal still have their white background. Upload the image again to have it cut out.</p>
+        </section>
+
+        {/* Example characters */}
+        <section>
+          <h2 className="text-center font-display text-3xl font-bold">Meet Our Example Cast</h2>
+          <p className="mx-auto mt-2 max-w-2xl text-center text-muted-foreground">Uploaded on white, cut out, then dropped into a scene.</p>
+          <div className="mt-8 grid gap-6 lg:grid-cols-2">{EXAMPLES.map((c) => <div key={c.name} className="rounded-2xl border border-border bg-card p-5">
+            <h3 className="font-display text-xl font-semibold">{c.name}</h3><p className="text-sm text-muted-foreground">{c.text}</p>
+            <div className="mt-4 grid grid-cols-3 gap-3 text-center text-xs">
+              <figure><div className="aspect-square overflow-hidden rounded-lg border border-border bg-white"><img src={c.white} alt={`${c.name} uploaded on a white background`} loading="lazy" className="h-full w-full object-contain" /></div><figcaption className="mt-1.5">1. Uploaded on white</figcaption></figure>
+              <figure><div className="aspect-square overflow-hidden rounded-lg border border-border" style={{ backgroundColor: "#e5e5e5", backgroundImage: "linear-gradient(45deg,#bbb 25%,transparent 25%,transparent 75%,#bbb 75%),linear-gradient(45deg,#bbb 25%,transparent 25%,transparent 75%,#bbb 75%)", backgroundSize: "16px 16px", backgroundPosition: "0 0,8px 8px" }}><img src={c.cut} alt={`${c.name} with the white removed`} loading="lazy" className="h-full w-full object-contain" /></div><figcaption className="mt-1.5">2. White removed</figcaption></figure>
+              <figure><div className="relative aspect-square overflow-hidden rounded-lg border border-primary"><img src={c.scene} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" /><img src={c.cut} alt={`${c.name} in a ${c.sceneLabel.toLowerCase()}`} loading="lazy" className="absolute bottom-0 left-1/2 h-[85%] -translate-x-1/2 object-contain drop-shadow-xl" /></div><figcaption className="mt-1.5">3. In the {c.sceneLabel.toLowerCase()}</figcaption></figure>
+            </div>
+          </div>)}</div>
         </section>
 
         {/* Use cases */}
