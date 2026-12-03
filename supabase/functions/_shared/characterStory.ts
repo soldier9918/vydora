@@ -3,6 +3,7 @@ export type StoryCastMember = { name: string; about: string };
 export type StoryOutlineScene = { description: string; action: string; characters: string[]; seconds: number };
 export type FullStoryInput = {
   fullStory: true; idea: string; cast: StoryCastMember[]; sceneCount: number; totalSeconds: number; speakingMode: SpeakingMode;
+  backgroundPaths?: (string | null)[];
 };
 export type WrittenScene = StoryOutlineScene & { narration: string };
 export type FullStoryResult = { title: string; idea: string; scenes: WrittenScene[] };
@@ -33,7 +34,12 @@ export function parseFullStoryInput(value: unknown): FullStoryInput {
   if (body.speakingMode !== "narrator" && body.speakingMode !== "characters") throw new Error("Choose how your story is spoken.");
   if (typeof body.sceneCount !== "number" || typeof body.totalSeconds !== "number") throw new Error("Choose the scene count and total length.");
   sceneTimings(body.sceneCount, body.totalSeconds);
-  return { fullStory: true, idea, cast, sceneCount: body.sceneCount, totalSeconds: body.totalSeconds, speakingMode: body.speakingMode };
+  let backgroundPaths: (string | null)[] | undefined;
+  if (body.backgroundPaths !== undefined) {
+    if (!Array.isArray(body.backgroundPaths) || body.backgroundPaths.length !== body.sceneCount) throw new Error("Invalid scene backgrounds.");
+    backgroundPaths = body.backgroundPaths.map((path) => path === null ? null : text(path, 512));
+  }
+  return { fullStory: true, idea, cast, sceneCount: body.sceneCount, totalSeconds: body.totalSeconds, speakingMode: body.speakingMode, backgroundPaths };
 }
 
 export function validateNarration(value: unknown, names: string[], mode: SpeakingMode): string {

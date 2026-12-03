@@ -15,9 +15,18 @@ export function saveStudioScenes(scenes: StoryScene[], settings: StudioStorySett
   return scenes.map((scene, i) => ({ ...scene, studioSettings: i === 0 ? settings : undefined }));
 }
 
-export function storyScenes(result: FullStoryResult, cast: Character[]): StoryScene[] {
+export function storyBackgrounds(existing: StoryScene[], count: number) {
+  if (existing.slice(count).some((scene) => scene.background.kind === "image")) {
+    throw new Error("Choose enough scenes to keep your existing backgrounds, or remove those scenes first.");
+  }
+  const fallback = [...existing].reverse().find((scene) => scene.background.kind === "image")?.background ?? existing[existing.length - 1]?.background;
+  return Array.from({ length: count }, (_, i) => existing[i]?.background ?? fallback ?? newScene(i).background);
+}
+
+export function storyScenes(result: FullStoryResult, cast: Character[], existing: StoryScene[] = []): StoryScene[] {
+  const backgrounds = storyBackgrounds(existing, result.scenes.length);
   return result.scenes.map((s, i) => ({
-    ...newScene(i), description: s.description, action: s.action, narration: s.narration, seconds: s.seconds,
+    ...newScene(i), background: backgrounds[i], description: s.description, action: s.action, narration: s.narration, seconds: s.seconds,
     characters: s.characters.map((name, j) => {
       const character = cast.find((c) => c.name === name);
       if (!character) throw new Error("A story character is no longer in your library.");

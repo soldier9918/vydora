@@ -109,6 +109,7 @@ Validation: real disposable-account character write denial, atomic 22-scene cap 
 - [x] Black Friday hero shows for 5 seconds only, then the normal homepage hero returns.
 
 # Character Studio full AI story
+- [x] Preserve backgrounds, ground stories in existing images, and enlarge previews with settings underneath; 30 tests passed, signed-in desktop/mobile simulated story verified without AI spend or saved-project changes. Image interpretation is integrated but a paid live generation was not run.
 - [x] Add optional idea, cast, scene count, total length, narrator/character speech and music controls.
 - [x] Generate and validate a complete editable story with settings preserved through saving and video creation.
 - [x] Test full/blank requests, dialogue modes, limits and refunds; 40 tests passed. Signed-in simulated generation and real disposable-project save/readback verified; mobile no overflow. No paid AI call or existing project, payment or credit change made.

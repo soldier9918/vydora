@@ -8,7 +8,7 @@ import SiteFooter from "@/components/SiteFooter";
 import CreatePaymentModal from "@/components/CreatePaymentModal";
 import StoryAiPanel from "./StoryAiPanel";
 import StoryScript from "./StoryScript";
-import { DEFAULT_STORY_SETTINGS, saveStudioScenes, storyScenes, storyAudioSettings, type SavedStoryScene, type StudioStorySettings } from "@/lib/characterStory";
+import { DEFAULT_STORY_SETTINGS, saveStudioScenes, storyScenes, storyBackgrounds, storyAudioSettings, type SavedStoryScene, type StudioStorySettings } from "@/lib/characterStory";
 import { parseFullStoryInput, parseFullStoryResult } from "../../../supabase/functions/_shared/characterStory";
 import { MAX_SCENES_BY_TIER, voiceAllowed } from "@/lib/tiers";
 import { Button } from "@/components/ui/button";
@@ -134,14 +134,15 @@ export default function CharacterCreate() {
     const selected = (cast?.list ?? []).filter((c) => storySettings.characterIds.includes(c.id));
     let input;
     try {
-      input = parseFullStoryInput({ fullStory: true, idea: storySettings.idea.trim(), cast: selected.map((c) => ({ name: c.name, about: [c.description, c.traits].filter(Boolean).join(". ").slice(0, 200) })), sceneCount: storySettings.sceneCount, totalSeconds: storySettings.totalSeconds, speakingMode: storySettings.speakingMode });
+      const backgrounds = storyBackgrounds(scenes, storySettings.sceneCount);
+      input = parseFullStoryInput({ fullStory: true, idea: storySettings.idea.trim(), cast: selected.map((c) => ({ name: c.name, about: [c.description, c.traits].filter(Boolean).join(". ").slice(0, 200) })), sceneCount: storySettings.sceneCount, totalSeconds: storySettings.totalSeconds, speakingMode: storySettings.speakingMode, backgroundPaths: backgrounds.map((bg) => bg.kind === "image" ? bg.path : null) });
       if (input.sceneCount > maxSceneCount) throw new Error(`Choose up to ${maxSceneCount} scenes for your account.`);
     } catch (e) { toast.error((e as Error).message); return; }
-    if (scenes.some((s) => s.narration.trim() || s.description.trim() || s.characters.length || s.background.kind === "image") && !window.confirm("This replaces your current scenes, backgrounds and narration with a new AI story. Continue?")) return;
+    if (scenes.some((s) => s.narration.trim() || s.description.trim() || s.characters.length) && !window.confirm("This rewrites your scenes and narration with a new AI story. Your existing backgrounds will be kept and used as the story's setting. Continue?")) return;
     setStoryBusy(true);
     try {
       const result = parseFullStoryResult(await generateCharacterFullStory(input), input);
-      setScenes(storyScenes(result, selected));
+      setScenes(storyScenes(result, selected, scenes));
       setTitle(result.title);
       setStorySettings((settings) => ({ ...settings, idea: result.idea }));
       void refreshAccount();
@@ -224,10 +225,8 @@ export default function CharacterCreate() {
       <Link to="/character-studio" className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary"><ArrowLeft className="h-4 w-4" />Character Studio</Link>
       <h1 className="mb-6 font-display text-3xl font-bold">Create a character video</h1>
       {noCast && <div className="mb-6 rounded-lg border border-primary/40 bg-primary/5 p-4 text-sm">You have no characters yet. <Link className="font-semibold text-primary underline" to="/character-studio/library?new=upload">Upload a character</Link> to add it to your scenes.</div>}
-      <fieldset disabled={storyBusy || !!progress} className="grid min-w-0 gap-6 lg:grid-cols-[1fr_320px]">
+      <fieldset disabled={storyBusy || !!progress} className="grid min-w-0 gap-6">
         <div className="space-y-4">
-          <StoryAiPanel settings={storySettings} onChange={setStorySettings} cast={cast?.list ?? []} urls={urls} voice={voice} onVoice={setVoice} maxScenes={maxSceneCount} pro={account?.tier !== "free" && !!account} busy={storyBusy || aiBgBusy} onGenerate={writeStory} />
-          <StoryScript title={title} scenes={scenes} />
           {scenes.map((s, i) => <section key={s.id} aria-label={`Scene ${i + 1}`} className="rounded-lg border border-border bg-card p-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="font-display text-lg font-semibold">Scene {i + 1}</h2>
               <div className="flex gap-1">
@@ -236,9 +235,9 @@ export default function CharacterCreate() {
                 <Button size="icon" variant="ghost" aria-label={`Duplicate scene ${i + 1}`} disabled={scenes.length >= maxSceneCount} onClick={() => setScenes((l) => [...l.slice(0, i + 1), { ...structuredClone(s), id: crypto.randomUUID() }, ...l.slice(i + 1)])}><Copy className="h-4 w-4" /></Button>
                 <Button size="icon" variant="ghost" aria-label={`Remove scene ${i + 1}`} disabled={scenes.length === 1} onClick={() => setScenes((l) => l.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button>
               </div></div>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4">
               <div className="space-y-3">
-                <div className={`relative overflow-hidden rounded-md border border-border ${aspect === "9:16" ? "mx-auto aspect-[9/16] max-h-80" : "aspect-video"}`}
+                <div className={`relative w-full overflow-hidden rounded-md border border-border ${aspect === "9:16" ? "mx-auto aspect-[9/16] max-w-lg" : "aspect-video"}`}
                   style={s.background.kind === "colour" ? { background: s.background.value } : { backgroundImage: `url(${urls[s.background.path]})`, backgroundSize: "cover", backgroundPosition: "center" }}
                   role="img" aria-label={`Scene ${i + 1} preview`}>
                   {s.characters.map((p) => { const c = cast?.list.find((x) => x.id === p.characterId); const src = c && urls[c.images[0]?.path];
@@ -286,8 +285,10 @@ export default function CharacterCreate() {
           </section>)}
           <Button variant="outline" className="w-full" disabled={scenes.length >= maxSceneCount} onClick={() => setScenes((l) => [...l, newScene(l.length)])}><Plus className="h-4 w-4" />Add scene</Button>
           <input ref={bgInput} type="file" accept={IMAGE_TYPES.join(",")} className="hidden" aria-label="Upload background image" onChange={(e) => uploadBackground(e.target.files?.[0])} />
+          <StoryAiPanel settings={storySettings} onChange={setStorySettings} cast={cast?.list ?? []} urls={urls} voice={voice} onVoice={setVoice} maxScenes={maxSceneCount} pro={account?.tier !== "free" && !!account} busy={storyBusy || aiBgBusy} onGenerate={writeStory} />
+          <StoryScript title={title} scenes={scenes} />
         </div>
-        <aside className="h-fit space-y-4 rounded-lg border border-border bg-card p-4 lg:sticky lg:top-24">
+        <aside className="grid h-fit gap-4 border-t border-border pt-6 md:grid-cols-2">
           <div><Label htmlFor="cs-title">Project title</Label><Input id="cs-title" maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} /></div>
           <fieldset><legend className="mb-2 text-sm font-medium">Character mode</legend>
             {([["exact", "Exact character", "Your original artwork in every scene, with camera movement. Lowest cost."], ["ai", "AI animation", "Animates each scene from your artwork (walking, waving and more). Small visual changes can happen."]] as const).map(([v, l, d]) =>
