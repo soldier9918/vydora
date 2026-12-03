@@ -1,6 +1,7 @@
 import { charge, refund, COSTS } from "../_shared/credits.ts";
 import { corsHeaders, GATEWAY_URL, json, getCaller, adminClient, gatewayError } from "../_shared/common.ts";
 import { toneOf } from "../_shared/tones.ts";
+import { cleanCast, joinWavs, splitDialogue, voiceFor } from "../_shared/dialogue.ts";
 
 const IMAGE_MODEL = "openai/gpt-image-2.5-sunburst";
 const SPEECH_MODEL = "google/gemini-3.1-flash-tts-preview";
@@ -31,7 +32,7 @@ Deno.serve(async (req) => {
     // RLS ensures the scene belongs to the caller.
     const { data: scene, error } = await auth.client
       .from("video_scenes")
-      .select("id, video_id, narration, visual_prompt, videos(voice, aspect_ratio, tone, accent)")
+      .select("id, video_id, narration, visual_prompt, videos(voice, aspect_ratio, tone, accent, voice_cast)")
       .eq("id", sceneId).eq("user_id", auth.user.id)
       .maybeSingle();
     if (error) throw error;
@@ -84,26 +85,48 @@ Deno.serve(async (req) => {
       ext = "png";
     } else {
       // deno-lint-ignore no-explicit-any
-      const voice = (scene as any).videos?.voice ?? "Kore";
-      const res = await fetch(`${GATEWAY_URL}/v1/audio/speech`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: SPEECH_MODEL,
-          contents: [{ role: "user", parts: [{ // deno-lint-ignore no-explicit-any
-          text: `${toneOf((scene as any).videos?.tone).voice}${accentLine((scene as any).videos?.accent)}: ${scene.narration}` }] }],
-          generationConfig: {
-            responseModalities: ["AUDIO"],
-            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } },
-          },
-          stream_format: "audio",
-        }),
-      });
-      if (!res.ok) return gatewayError(res);
-      bytes = new Uint8Array(await res.arrayBuffer());
-      if (bytes.length < 100) return json({ error: "No audio was returned. Please try again." }, 502);
-      contentType = res.headers.get("Content-Type") ?? "audio/wav";
-      ext = contentType.includes("mpeg") ? "mp3" : "wav";
+      const v = (scene as any).videos ?? {};
+      const narrator = v.voice ?? "Kore";
+      const cast = cleanCast(v.voice_cast);
+      const style = `${toneOf(v.tone).voice}${accentLine(v.accent)}`;
+      const speak = async (text: string, voiceName: string, who: string | null) => {
+        const res = await fetch(`${GATEWAY_URL}/v1/audio/speech`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: SPEECH_MODEL,
+            contents: [{ role: "user", parts: [{ text: who ? `${style}, speaking in character as ${who}: ${text}` : `${style}: ${text}` }] }],
+            generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } } },
+            stream_format: "audio",
+          }),
+        });
+        return res;
+      };
+      // One speaker (or no assigned voices): a single recording, exactly as before.
+      const segments = Object.keys(cast).length ? splitDialogue(scene.narration, cast) : [];
+      const multi = segments.length > 1 || segments.some((g) => g.speaker);
+      let joined: Uint8Array | null = null;
+      if (multi) {
+        const clips: Uint8Array[] = [];
+        for (const seg of segments) {
+          const r = await speak(seg.text, voiceFor(seg, cast, narrator), seg.speaker);
+          if (!r.ok) return gatewayError(r);
+          clips.push(new Uint8Array(await r.arrayBuffer()));
+        }
+        joined = joinWavs(clips);
+      }
+      if (joined) {
+        bytes = joined;
+        contentType = "audio/wav";
+        ext = "wav";
+      } else {
+        const res = await speak(scene.narration, narrator, null);
+        if (!res.ok) return gatewayError(res);
+        bytes = new Uint8Array(await res.arrayBuffer());
+        if (bytes.length < 100) return json({ error: "No audio was returned. Please try again." }, 502);
+        contentType = res.headers.get("Content-Type") ?? "audio/wav";
+        ext = contentType.includes("mpeg") ? "mp3" : "wav";
+      }
     }
 
     const path = `${auth.user.id}/${scene.video_id}/${scene.id}-${kind}-${Date.now()}.${ext}`;

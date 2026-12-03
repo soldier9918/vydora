@@ -2,7 +2,7 @@ import { CREDIT_COSTS } from "./credits";
 import { joinMotion } from "./motion";
 
 export type CharacterImage = { path: string; view: string };
-export type Character = { id: string; name: string; description: string; traits: string; images: CharacterImage[] };
+export type Character = { id: string; name: string; description: string; traits: string; images: CharacterImage[]; voice?: string | null };
 export type Placement = { characterId: string; x: number; y: number; size: number; flip: boolean };
 export type StoryScene = {
   id: string; description: string; background: { kind: "colour"; value: string } | { kind: "image"; path: string };
@@ -41,6 +41,17 @@ export function characterVideoCost(scenes: Pick<StoryScene, "narration">[], mode
   const voiced = scenes.filter((s) => s.narration.trim()).length;
   return voiced * CREDIT_COSTS.voice + (mode === "ai" ? scenes.length * CREDIT_COSTS.animate : 0);
 }
+
+/** Name → voice for every character with an assigned voice; dialogue lines "Name: …" use it. */
+export function voiceCastOf(cast: Pick<Character, "name" | "voice">[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const c of cast) if (c.voice && c.name.trim()) out[c.name.trim()] = c.voice;
+  return out;
+}
+
+/** Adds a "Name: " dialogue line to the end of a scene's narration. */
+export const addDialogueLine = (narration: string, name: string) =>
+  `${narration.replace(/\s+$/, "")}${narration.trim() ? "\n" : ""}${name}: `;
 
 export function newScene(n: number): StoryScene {
   return { id: crypto.randomUUID(), description: "", background: { kind: "colour", value: BACKDROPS[n % BACKDROPS.length].value },

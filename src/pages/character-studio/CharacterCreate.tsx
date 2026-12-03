@@ -19,7 +19,7 @@ import { canStartCreateGeneration } from "@/lib/createPayment";
 import { VOICES, animateScene, generateSceneAsset, signedUrls } from "@/lib/videoApi";
 import {
   BACKDROPS, CAMERAS, IMAGE_TYPES, MAX_IMAGE_BYTES, MAX_SCENES, characterVideoCost, compositeScene, motionForScenes, moveScene, newScene,
-  rememberProject, rememberedProject, scenePrompt, type CharacterMode, type StoryScene,
+  addDialogueLine, rememberProject, rememberedProject, scenePrompt, voiceCastOf, type CharacterMode, type StoryScene,
 } from "@/lib/characterStudio";
 
 const sel = "w-full rounded-md border border-input bg-background px-3 py-2 text-sm";
@@ -126,7 +126,7 @@ export default function CharacterCreate() {
       const motion = motionForScenes(scenes);
       const { data: video, error } = await supabase.from("videos").insert({
         user_id: user.id, title: title.trim() || "My character video", topic: scenes.map((s) => s.description).filter(Boolean).join(" ").slice(0, 500) || title,
-        style: "Character Studio", voice, aspect_ratio: aspect, motion_enabled: motion.enabled, motion_type: motion.type,
+        style: "Character Studio", voice, voice_cast: voiceCastOf(cast?.list ?? []), aspect_ratio: aspect, motion_enabled: motion.enabled, motion_type: motion.type,
         target_seconds: scenes.reduce((n, s) => n + s.seconds, 0),
       }).select("id").single();
       if (error || !video) throw new Error("Couldn't create the video.");
@@ -212,7 +212,12 @@ export default function CharacterCreate() {
                 <div><Label htmlFor={`desc-${s.id}`}>Scene description</Label><Textarea id={`desc-${s.id}`} maxLength={600} value={s.description} onChange={(e) => update(i, { description: e.target.value })} placeholder="A sunny garden in the morning" /></div>
                 <div><Label htmlFor={`act-${s.id}`}>Character action</Label><Input id={`act-${s.id}`} maxLength={300} value={s.action} onChange={(e) => update(i, { action: e.target.value })} placeholder="The fox waves while the rabbit walks towards him" />
                   {mode === "exact" && <p className="mt-1 text-xs text-muted-foreground">Exact mode keeps the artwork still and moves the camera. Choose AI animation for actions like walking or waving.</p>}</div>
-                <div><Label htmlFor={`nar-${s.id}`}>Narration or dialogue</Label><Textarea id={`nar-${s.id}`} maxLength={1000} value={s.narration} onChange={(e) => update(i, { narration: e.target.value })} placeholder="One sunny morning, the two friends went exploring." /></div>
+                <div><Label htmlFor={`nar-${s.id}`}>Narration or dialogue</Label><Textarea id={`nar-${s.id}`} maxLength={1000} value={s.narration} onChange={(e) => update(i, { narration: e.target.value })} placeholder={'One sunny morning, the two friends went exploring.\nZeb: "Look over there!"'} />
+                  {(() => { const here = s.characters.map((p) => cast?.list.find((c) => c.id === p.characterId)).filter(Boolean) as typeof cast.list;
+                    return here.length ? <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><span>Add a line:</span>
+                      {here.map((c) => <Button key={c.id} type="button" size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => update(i, { narration: addDialogueLine(s.narration, c.name) })}>
+                        <Plus className="h-3 w-3" />{c.name}{c.voice ? "" : " (narrator voice)"}</Button>)}</div>
+                      : <p className="mt-1 text-xs text-muted-foreground">Write "Name: line" to have a character speak in their own voice.</p>; })()}</div>
                 <div className="grid grid-cols-2 gap-3">
                   <div><Label htmlFor={`dur-${s.id}`}>Length (Seconds)</Label><Input id={`dur-${s.id}`} type="number" min={3} max={10} value={s.seconds} onChange={(e) => update(i, { seconds: Math.min(10, Math.max(3, Number(e.target.value) || 6)) })} /></div>
                   <div><Label htmlFor={`cam-${s.id}`}>Camera movement</Label><select id={`cam-${s.id}`} className={sel} value={s.camera} disabled={mode === "ai"} onChange={(e) => update(i, { camera: e.target.value })}>

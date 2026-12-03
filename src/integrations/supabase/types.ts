@@ -495,6 +495,7 @@ export type Database = {
           traits: string
           updated_at: string
           user_id: string
+          voice: string | null
         }
         ComputedFields: never
         Insert: {
@@ -506,6 +507,7 @@ export type Database = {
           traits?: string
           updated_at?: string
           user_id?: string
+          voice?: string | null
         }
         Update: {
           created_at?: string
@@ -516,6 +518,7 @@ export type Database = {
           traits?: string
           updated_at?: string
           user_id?: string
+          voice?: string | null
         }
         Relationships: []
       }
@@ -1493,6 +1496,7 @@ export type Database = {
           updated_at: string
           user_id: string
           voice: string
+          voice_cast: Json | null
         }
         ComputedFields: never
         Insert: {
@@ -1535,6 +1539,7 @@ export type Database = {
           updated_at?: string
           user_id: string
           voice?: string
+          voice_cast?: Json | null
         }
         Update: {
           accent?: string
@@ -1576,6 +1581,7 @@ export type Database = {
           updated_at?: string
           user_id?: string
           voice?: string
+          voice_cast?: Json | null
         }
         Relationships: []
       }

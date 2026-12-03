@@ -13,6 +13,9 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { confirmDialog } from "@/components/ConfirmDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useAccount } from "@/lib/account";
+import { VoiceSelect } from "@/components/VoiceSelect";
+import { VOICES } from "@/lib/videoApi";
 import { useCharacters } from "@/lib/useCharacters";
 import { IMAGE_TYPES, VIEWS, checkCharacterImage, type Character, type CharacterImage } from "@/lib/characterStudio";
 
@@ -34,6 +37,8 @@ function CharacterForm({ initial, onClose, pickOnOpen }: { initial: Character | 
   const [name, setName] = useState(initial?.name ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
   const [traits, setTraits] = useState(initial?.traits ?? "");
+  const [voice, setVoice] = useState<string>(initial?.voice ?? "");
+  const { data: account } = useAccount();
   const [images, setImages] = useState<CharacterImage[]>(initial?.images ?? []);
   const [pending, setPending] = useState<Pending[]>([]);
   const [saving, setSaving] = useState(false);
@@ -68,7 +73,7 @@ function CharacterForm({ initial, onClose, pickOnOpen }: { initial: Character | 
         if (error) throw new Error(`Couldn't upload ${p.file.name}.`);
         uploaded.push({ path, view: p.view });
       }
-      const row = { name: name.trim().slice(0, 60), description: description.trim().slice(0, 1000), traits: traits.trim().slice(0, 1000), images: [...images, ...uploaded], updated_at: new Date().toISOString() };
+      const row = { name: name.trim().slice(0, 60), description: description.trim().slice(0, 1000), traits: traits.trim().slice(0, 1000), images: [...images, ...uploaded], voice: voice || null, updated_at: new Date().toISOString() };
       const removed = (initial?.images ?? []).filter((i) => !images.some((k) => k.path === i.path)).map((i) => i.path);
       const { error } = initial
         ? await supabase.from("characters").update(row).eq("id", id)
@@ -90,6 +95,14 @@ function CharacterForm({ initial, onClose, pickOnOpen }: { initial: Character | 
         <div className="space-y-2"><Label htmlFor="char-name">Character name</Label><Input id="char-name" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Captain Barnaby" /></div>
         <div className="space-y-2"><Label htmlFor="char-desc">Description</Label><Textarea id="char-desc" maxLength={1000} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Illustrated children's storybook character" /></div>
         <div className="space-y-2"><Label htmlFor="char-traits">Clothing and visual features</Label><Textarea id="char-traits" maxLength={1000} value={traits} onChange={(e) => setTraits(e.target.value)} placeholder="Blue jacket, red trainers, curly brown hair" /></div>
+        <div className="space-y-2">
+          <Label>Character voice</Label>
+          <VoiceSelect value={voice || "Kore"} onChange={setVoice} pro={account?.pro ?? false} />
+          <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+            <span>{voice ? `Lines starting with "${name.trim() || "Name"}:" are spoken in this voice.` : "No voice yet: this character's lines use the video's narrator."}</span>
+            {voice && <button type="button" className="shrink-0 underline" onClick={() => setVoice("")}>Use narrator</button>}
+          </div>
+        </div>
         <div className="space-y-2">
           <Label>Reference images</Label>
           <ul className="list-disc pl-5 text-xs text-muted-foreground">{GUIDE.map((g) => <li key={g}>{g}</li>)}</ul>
@@ -149,7 +162,7 @@ export default function CharacterLibrary() {
           <img src={data.urls[c.images[0]?.path]} alt={c.name} className="mx-auto mb-3 h-44 object-contain" />
           <h2 className="font-display text-lg font-semibold">{c.name}</h2>
           <p className="line-clamp-2 flex-1 text-sm text-muted-foreground">{c.description || c.traits || "No description yet"}</p>
-          <p className="mt-1 text-xs text-muted-foreground">{c.images.length} {c.images.length === 1 ? "image" : "images"}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{c.images.length} {c.images.length === 1 ? "image" : "images"} · {c.voice ? `Voice: ${VOICES.find((v) => v.id === c.voice)?.label.split(" — ")[0] ?? c.voice}` : "Narrator voice"}</p>
           <div className="mt-3 flex gap-2"><Button size="sm" variant="outline" className="flex-1" onClick={() => setParams({ edit: c.id })}><Pencil className="h-4 w-4" />Edit</Button>
             <Button size="sm" variant="ghost" aria-label={`Delete ${c.name}`} onClick={() => remove(c)}><Trash2 className="h-4 w-4" /></Button></div>
         </article>)}</div>}
