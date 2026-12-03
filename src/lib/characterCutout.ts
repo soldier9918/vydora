@@ -65,7 +65,7 @@ export async function cutOutCharacter(file: File): Promise<File> {
     if (kind === "other") throw new Error(REJECT_MESSAGE);
     if (kind === "transparent" && file.type === "image/png") return file;
     const out = removeWhiteBackground(px);
-    ctx.putImageData(new ImageData(out.data, out.width, out.height), 0, 0);
+    px.data.set(out.data); ctx.putImageData(px, 0, 0);
     const blob = await new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("Couldn't process this image."))), "image/png"));
     return new File([blob], file.name.replace(/\.\w+$/, "") + ".png", { type: "image/png" });
   } finally { URL.revokeObjectURL(url); }
