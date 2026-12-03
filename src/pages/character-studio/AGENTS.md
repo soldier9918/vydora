@@ -2,3 +2,4 @@
 - Character-project writes require owner identity and can_mutate_project on the database. Why: accounts with exhausted Free credits stay read-only even through direct requests.
 - Scene rows may only be written into videos owned by the writer (RLS checks videos.user_id); server reads also filter scenes by owner. Why: foreign rows can't block exports.
 - Per-character voices: `characters.voice` → `videos.voice_cast` (name→voice) at Generate; `scene-asset` splits "Name: line" narration (`_shared/dialogue.ts`), records each turn and joins the WAVs, still one voiceover charge per scene; unknown names/voices fall back to the narrator. Why: dialogue without new prices or a second audio pipeline.
+- Character uploads are checked in-browser (`src/lib/characterCutout.ts`): edge-connected white is cut to a transparent PNG before upload; transparent PNGs pass; any other background is rejected. Why: characters must sit cleanly on any scene background.

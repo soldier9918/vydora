@@ -17,6 +17,7 @@ import { useAccount } from "@/lib/account";
 import { VoiceSelect } from "@/components/VoiceSelect";
 import { VOICES } from "@/lib/videoApi";
 import { useCharacters } from "@/lib/useCharacters";
+import { cutOutCharacter } from "@/lib/characterCutout";
 import { IMAGE_TYPES, VIEWS, checkCharacterImage, type Character, type CharacterImage } from "@/lib/characterStudio";
 
 type Pending = { file: File; preview: string; view: string };
@@ -28,7 +29,7 @@ const dimensions = (file: File) => new Promise<{ w: number; h: number }>((resolv
   img.src = url;
 });
 
-export const GUIDE = ["PNG preferred, with a transparent or plain white background", "At least 1024 × 1024 recommended", "One clearly visible character, full body if possible", "Clear face and clothing, nothing overlapping"];
+export const GUIDE = ["Plain white or transparent background (white is removed automatically; other backgrounds are not accepted)", "At least 1024 × 1024 recommended", "One clearly visible character, full body if possible", "Clear face and clothing, nothing overlapping"];
 
 function CharacterForm({ initial, onClose, pickOnOpen }: { initial: Character | null; onClose: () => void; pickOnOpen: boolean }) {
   const { user } = useAuth();
@@ -51,8 +52,9 @@ function CharacterForm({ initial, onClose, pickOnOpen }: { initial: Character | 
         const { w, h } = await dimensions(file);
         const check = checkCharacterImage(file, w, h);
         if (check.error) { toast.error(`${file.name}: ${check.error}`); continue; }
-        if (check.warning) toast.info(`${file.name}: ${check.warning.replace("Saved. ", "")}`);
-        setPending((p) => [...p, { file, preview: URL.createObjectURL(file), view: images.length + p.length === 0 ? "Front" : "Side" }]);
+        if (check.warning && !check.warning.includes("transparent")) toast.info(`${file.name}: ${check.warning.replace("Saved. ", "")}`);
+        const cut = await cutOutCharacter(file);
+        setPending((p) => [...p, { file: cut, preview: URL.createObjectURL(cut), view: images.length + p.length === 0 ? "Front" : "Side" }]);
       } catch (e) { toast.error(`${file.name}: ${(e as Error).message}`); }
     }
     if (input.current) input.current.value = "";
