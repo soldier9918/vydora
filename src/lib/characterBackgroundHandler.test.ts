@@ -19,7 +19,8 @@ beforeAll(async () => {
     env: { get: () => "test-key" },
     serve: (fn: typeof handler) => { handler = fn; },
   });
-  await import("../../supabase/functions/character-background/index.ts");
+  const handlerPath = "../../supabase/functions/character-background/index.ts";
+  await import(/* @vite-ignore */ handlerPath);
 });
 afterEach(() => { vi.clearAllMocks(); });
 
