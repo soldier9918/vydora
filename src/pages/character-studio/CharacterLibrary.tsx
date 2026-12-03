@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ImagePlus, Loader2, Pencil, Plus, Trash2, Upload, X } from "lucide-react";
+import { ArrowLeft, Eraser, ImagePlus, Loader2, Pencil, Plus, Trash2, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
@@ -18,6 +18,7 @@ import { VoiceSelect } from "@/components/VoiceSelect";
 import { VOICES } from "@/lib/videoApi";
 import { useCharacters } from "@/lib/useCharacters";
 import { cutOutCharacter } from "@/lib/characterCutout";
+import { CutoutEditor } from "./CutoutEditor";
 import { IMAGE_TYPES, VIEWS, checkCharacterImage, type Character, type CharacterImage } from "@/lib/characterStudio";
 
 type Pending = { file: File; preview: string; view: string };
@@ -44,6 +45,15 @@ function CharacterForm({ initial, onClose, pickOnOpen }: { initial: Character | 
   const [pending, setPending] = useState<Pending[]>([]);
   const [saving, setSaving] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const [editingImg, setEditingImg] = useState<{ kind: "pending"; index: number } | { kind: "saved"; path: string } | null>(null);
+  const closeEditor = useCallback(() => setEditingImg(null), []);
+  const applyEdit = (file: File) => {
+    const e = editingImg; setEditingImg(null); if (!e) return;
+    const preview = URL.createObjectURL(file);
+    if (e.kind === "pending") setPending((l) => l.map((x, j) => { if (j !== e.index) return x; URL.revokeObjectURL(x.preview); return { ...x, file, preview }; }));
+    else { const old = images.find((i) => i.path === e.path); setImages((l) => l.filter((i) => i.path !== e.path)); setPending((l) => [...l, { file, preview, view: old?.view ?? "Front" }]); }
+    toast.success("White areas removed. Save the character to keep the change.");
+  };
   useEffect(() => { if (pickOnOpen) setTimeout(() => input.current?.click(), 50); }, [pickOnOpen]);
 
   const add = async (files: FileList | null) => {
@@ -112,12 +122,14 @@ function CharacterForm({ initial, onClose, pickOnOpen }: { initial: Character | 
             {images.map((img, i) => <figure key={img.path} className="relative rounded-md border border-border bg-[repeating-conic-gradient(hsl(var(--muted))_0%_25%,transparent_0%_50%)] bg-[length:16px_16px] p-2">
               <img src={data?.urls[img.path]} alt={`${name || "Character"} ${img.view} view`} className="mx-auto h-32 object-contain" />
               <figcaption className="mt-1 text-center text-xs">{img.view}{i === 0 && " · main"}</figcaption>
+              <Button type="button" size="sm" variant="secondary" className="absolute left-1 top-1 h-7 px-2 text-xs" onClick={() => setEditingImg({ kind: "saved", path: img.path })}><Eraser className="h-3.5 w-3.5" />Remove white</Button>
               <Button type="button" size="icon" variant="secondary" className="absolute right-1 top-1 h-7 w-7" aria-label={`Remove ${img.view} image`} onClick={() => setImages((l) => l.filter((x) => x.path !== img.path))}><X className="h-4 w-4" /></Button>
             </figure>)}
-            {pending.map((p, i) => <figure key={p.preview} className="relative rounded-md border border-primary/40 p-2">
+            {pending.map((p, i) => <figure key={p.preview} className="relative rounded-md border border-primary/40 bg-[repeating-conic-gradient(hsl(var(--muted))_0%_25%,transparent_0%_50%)] bg-[length:16px_16px] p-2">
               <img src={p.preview} alt="New upload" className="mx-auto h-32 object-contain" />
               <select aria-label="View" className="mt-1 w-full rounded border border-input bg-background p-1 text-xs" value={p.view} onChange={(e) => setPending((l) => l.map((x, j) => j === i ? { ...x, view: e.target.value } : x))}>
                 {VIEWS.map((v) => <option key={v}>{v}</option>)}</select>
+              <Button type="button" size="sm" variant="secondary" className="absolute left-1 top-1 h-7 px-2 text-xs" onClick={() => setEditingImg({ kind: "pending", index: i })}><Eraser className="h-3.5 w-3.5" />Remove white</Button>
               <Button type="button" size="icon" variant="secondary" className="absolute right-1 top-1 h-7 w-7" aria-label="Remove new image" onClick={() => setPending((l) => l.filter((_, j) => j !== i))}><X className="h-4 w-4" /></Button>
             </figure>)}
             <button type="button" onClick={() => input.current?.click()} className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-md border border-dashed border-border text-sm text-muted-foreground hover:border-primary hover:text-primary">
@@ -126,6 +138,7 @@ function CharacterForm({ initial, onClose, pickOnOpen }: { initial: Character | 
           </div>
           <input ref={input} type="file" accept={IMAGE_TYPES.join(",")} multiple className="hidden" aria-label="Upload character images" onChange={(e) => add(e.target.files)} />
         </div>
+        {editingImg && <CutoutEditor src={editingImg.kind === "pending" ? pending[editingImg.index]?.preview ?? "" : data?.urls[editingImg.path] ?? ""} fileName={editingImg.kind === "pending" ? pending[editingImg.index]?.file.name ?? "character.png" : "character.png"} onApply={applyEdit} onClose={closeEditor} />}
         <Button className="w-full" onClick={save} disabled={saving}>{saving && <Loader2 className="h-4 w-4 animate-spin" />}Save character</Button>
       </div>
     </DialogContent>

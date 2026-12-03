@@ -21,3 +21,23 @@ describe("character background check", () => {
     expect(alpha(out, 5, 5)).toBe(255);
   });
 });
+
+import { clearWhiteAt } from "./characterCutout";
+describe("clearWhiteAt", () => {
+  // 5x5: black ring at border-1 enclosing one white pocket at centre; outer border white.
+  const make = () => {
+    const w = 5, h = 5, data = new Uint8ClampedArray(w * h * 4).fill(255);
+    for (let y = 1; y <= 3; y++) for (let x = 1; x <= 3; x++) if (!(x === 2 && y === 2)) { const i = (y * w + x) * 4; data[i] = data[i + 1] = data[i + 2] = 0; }
+    return { data, width: w, height: h };
+  };
+  it("clears a clicked enclosed white pocket only", () => {
+    const out = clearWhiteAt(make(), 2, 2);
+    expect(out.data[(2 * 5 + 2) * 4 + 3]).toBe(0);
+    expect(out.data[3]).toBe(255); // outer white untouched
+    expect(out.data[(1 * 5 + 1) * 4 + 3]).toBe(255); // black stays
+  });
+  it("does nothing when clicking a non-white pixel", () => {
+    const out = clearWhiteAt(make(), 1, 1);
+    expect(Array.from(out.data)).toEqual(Array.from(make().data));
+  });
+});
