@@ -1,5 +1,6 @@
 import { charge, refund, requireMutable, COSTS } from "../_shared/credits.ts";
 import { corsHeaders, GATEWAY_URL, json, getCaller, adminClient, gatewayError } from "../_shared/common.ts";
+import { backgroundPrompt } from "./prompt.ts";
 
 const IMAGE_MODEL = "openai/gpt-image-2.5-sunburst";
 
@@ -17,8 +18,8 @@ Deno.serve(async (req) => {
     const auth = await getCaller(req);
     if (!auth) return json({ error: "Please sign in first." }, 401);
     const { description, aspect } = await req.json();
+    if (description !== undefined && typeof description !== "string") return json({ error: "Use text for the background description, or leave it blank." }, 400);
     const text = typeof description === "string" ? description.trim().slice(0, 600) : "";
-    if (text.length < 3) return json({ error: "Describe the background you want." }, 400);
     const size = aspect === "9:16" ? "1024x1536" : "1536x1024";
     const apiKey = Deno.env.get("LOVABLE_API_KEY");
     if (!apiKey) return json({ error: "AI is not configured." }, 500);
@@ -28,9 +29,7 @@ Deno.serve(async (req) => {
     if (denied) return denied;
     let charged: number = COSTS.image;
     try {
-      const prompt = `A background scene for a cartoon story: ${text}. ` +
-        `Show only the setting and environment, with no people, animals or characters in it. ` +
-        `Leave open ground in the lower foreground where characters can stand. Bright, detailed, high-quality illustration. No text, no watermarks, no logos.`;
+      const prompt = backgroundPrompt(text);
       const res = await fetch(`${GATEWAY_URL}/v1/images/generations`, {
         method: "POST",
         headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },

@@ -107,13 +107,14 @@ export default function CharacterCreate() {
 
   const makeAiBackground = async () => {
     if (!aiBg || aiBgBusy) return;
-    if (aiBg.text.trim().length < 3) return toast.error("Describe the background you want.");
+    const sceneId = scenes[aiBg.scene]?.id;
+    if (!sceneId) return;
     setAiBgBusy(true);
     try {
       const { path } = await generateCharacterBackground(aiBg.text.trim(), aspect);
       const signed = await signedUrls([path]);
       setBgUrls((u) => ({ ...u, ...signed }));
-      update(aiBg.scene, { background: { kind: "image", path } });
+      setScenes((list) => list.map((scene) => scene.id === sceneId ? { ...scene, background: { kind: "image", path } } : scene));
       setAiBg(null);
       void refreshAccount();
       toast.success("Your AI background is ready. Save the project to keep it.");
@@ -246,8 +247,8 @@ export default function CharacterCreate() {
                   <Button type="button" size="sm" variant="outline" onClick={() => { bgTarget.current = i; bgInput.current?.click(); }}><ImagePlus className="h-4 w-4" />Background image</Button>
                   <Button type="button" size="sm" variant="outline" onClick={() => setAiBg(aiBg?.scene === i ? null : { scene: i, text: s.description })}><Sparkles className="h-4 w-4" />AI background (3 credits)</Button></div>
                 {aiBg?.scene === i && <div className="space-y-2 rounded-md border border-primary/40 p-3">
-                  <Label htmlFor={`aibg-${s.id}`}>Describe the background</Label>
-                  <Textarea id={`aibg-${s.id}`} maxLength={600} value={aiBg.text} onChange={(e) => setAiBg({ scene: i, text: e.target.value })} placeholder="An underwater coral reef with sunbeams and bubbles" />
+                  <Label htmlFor={`aibg-${s.id}`}>Describe the background (optional)</Label>
+                  <Textarea id={`aibg-${s.id}`} maxLength={600} value={aiBg.text} onChange={(e) => setAiBg({ scene: i, text: e.target.value })} placeholder="Leave blank for a random setting, or describe one (e.g. an underwater coral reef)" />
                   <p className="text-xs text-muted-foreground">Only the setting is drawn, with space at the bottom for your characters. Costs 3 credits; failed attempts are refunded.</p>
                   <div className="flex gap-2"><Button type="button" size="sm" disabled={aiBgBusy} onClick={makeAiBackground}>{aiBgBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}{aiBgBusy ? "Creating…" : "Generate background"}</Button>
                     <Button type="button" size="sm" variant="ghost" disabled={aiBgBusy} onClick={() => setAiBg(null)}>Cancel</Button></div></div>}
