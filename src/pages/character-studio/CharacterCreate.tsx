@@ -16,7 +16,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useAccount } from "@/lib/account";
 import { useCharacters } from "@/lib/useCharacters";
 import { canStartCreateGeneration } from "@/lib/createPayment";
-import { VOICES, animateScene, generateCharacterBackground, generateSceneAsset, signedUrls } from "@/lib/videoApi";
+import { VOICES, animateScene, generateCharacterBackground, generateCharacterStory, generateSceneAsset, signedUrls } from "@/lib/videoApi";
 import {
   BACKDROPS, CAMERAS, IMAGE_TYPES, MAX_IMAGE_BYTES, MAX_SCENES, characterVideoCost, compositeScene, motionForScenes, moveScene, newScene,
   addDialogueLine, rememberProject, rememberedProject, scenePrompt, voiceCastOf, type CharacterMode, type StoryScene,
@@ -44,6 +44,8 @@ export default function CharacterCreate() {
   const [payment, setPayment] = useState<{ balance: number; required: number } | null>(null);
   const [aiBg, setAiBg] = useState<{ scene: number; text: string } | null>(null);
   const [aiBgBusy, setAiBgBusy] = useState(false);
+  const [storyIdea, setStoryIdea] = useState("");
+  const [storyBusy, setStoryBusy] = useState(false);
   const bgInput = useRef<HTMLInputElement>(null);
   const bgTarget = useRef<number>(0);
 
@@ -117,6 +119,27 @@ export default function CharacterCreate() {
       toast.success("Your AI background is ready. Save the project to keep it.");
     } catch (e) { toast.error((e as Error).message || "Couldn't create the background."); }
     finally { setAiBgBusy(false); }
+  };
+
+  const writeStory = async () => {
+    if (storyBusy) return;
+    if (!storyIdea.trim() && !scenes.some((s) => s.description.trim())) return toast.error("Describe your story idea first.");
+    if (scenes.some((s) => s.narration.trim()) && !window.confirm("This replaces the narration in every scene. Continue?")) return;
+    setStoryBusy(true);
+    try {
+      const list = cast?.list ?? [];
+      const nameOf = (id: string) => list.find((c) => c.id === id)?.name;
+      const used = new Set(scenes.flatMap((s) => s.characters.map((p) => p.characterId)));
+      const { narrations } = await generateCharacterStory({
+        idea: storyIdea.trim(),
+        cast: list.filter((c) => used.has(c.id)).map((c) => ({ name: c.name, about: [c.description, c.traits].filter(Boolean).join(". ").slice(0, 200) })),
+        scenes: scenes.map((s) => ({ description: s.description, action: s.action, seconds: s.seconds, characters: s.characters.map((p) => nameOf(p.characterId)).filter(Boolean) as string[] })),
+      });
+      setScenes((l) => l.map((s, i) => (narrations[i] ? { ...s, narration: narrations[i] } : s)));
+      void refreshAccount();
+      toast.success("Your story is written. Edit any line before you generate.");
+    } catch (e) { toast.error((e as Error).message || "Couldn't write the story."); }
+    finally { setStoryBusy(false); }
   };
 
   const toggleCharacter = (i: number, id: string) => {
@@ -195,6 +218,13 @@ export default function CharacterCreate() {
       {noCast && <div className="mb-6 rounded-lg border border-primary/40 bg-primary/5 p-4 text-sm">You have no characters yet. <Link className="font-semibold text-primary underline" to="/character-studio/library?new=upload">Upload a character</Link> to add it to your scenes.</div>}
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <div className="space-y-4">
+          <section aria-label="Generate story" className="rounded-lg border border-primary/40 bg-card p-4">
+            <h2 className="font-display text-lg font-semibold">Generate story</h2>
+            <p className="mb-2 text-sm text-muted-foreground">Set up your scenes and characters, describe the story, and AI writes the narration and dialogue for every scene, like: One sunny morning, Zeb and Zara went exploring. Zeb: "Look over there!"</p>
+            <Label htmlFor="story-idea">Story idea</Label>
+            <Textarea id="story-idea" maxLength={600} value={storyIdea} onChange={(e) => setStoryIdea(e.target.value)} placeholder="Two friends go exploring and find a hidden treasure map" />
+            <Button type="button" className="mt-2" disabled={storyBusy} onClick={writeStory}>{storyBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}{storyBusy ? "Writing…" : "Generate story (2 credits)"}</Button>
+          </section>
           {scenes.map((s, i) => <section key={s.id} aria-label={`Scene ${i + 1}`} className="rounded-lg border border-border bg-card p-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="font-display text-lg font-semibold">Scene {i + 1}</h2>
               <div className="flex gap-1">

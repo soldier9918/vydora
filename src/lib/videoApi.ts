@@ -165,6 +165,9 @@ export const generateSceneAsset = (sceneId: string, kind: "image" | "audio") =>
 export const generateCharacterBackground = (description: string, aspect: "16:9" | "9:16") =>
   invoke<{ path: string }>("character-background", { description, aspect });
 
+export const generateCharacterStory = (input: { idea: string; cast: { name: string; about: string }[]; scenes: { description: string; action: string; characters: string[]; seconds: number }[] }) =>
+  invoke<{ narrations: string[] }>("character-story", input);
+
 export const websiteSceneImage = (sceneId: string, mode: "auto" | "url", url?: string) =>
   invoke<{ path: string; url: string }>("scene-website", { sceneId, mode, url });
 
