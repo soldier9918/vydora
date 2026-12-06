@@ -20,6 +20,9 @@ export type AutoPlan = {
 type Props = { library: Character[]; urls: Record<string, string>; narrator: string; pro: boolean; maxScenes: number; busy: boolean; progress: string | null;
   aspect: "16:9" | "9:16"; onAspect: (a: "16:9" | "9:16") => void; mode: CharacterMode; onMode: (m: CharacterMode) => void; onStart: (plan: AutoPlan) => void };
 
+/** Each AI scene runs about 30 Seconds, so the story length follows the scene count. */
+const SCENE_SECONDS = 30;
+
 const GENDERS: { value: Gender; label: string }[] = [{ value: "female", label: "Female" }, { value: "male", label: "Male" }, { value: "other", label: "Other" }];
 
 function VoicePick({ gender, value, onChange, pro, label }: { gender: Gender; value: string; onChange: (v: string) => void; pro: boolean; label: string }) {
@@ -43,15 +46,13 @@ export default function AutoStoryPanel({ library, urls, narrator, pro, maxScenes
   ]);
   const [idea, setIdea] = useState("");
   const [sceneCount, setSceneCount] = useState(Math.min(4, maxScenes));
-  const [totalSeconds, setTotalSeconds] = useState(28);
-  const [musicMood, setMusicMood] = useState("upbeat");
+    const [musicMood, setMusicMood] = useState("upbeat");
   const [musicVolume] = useState(30);
   const taken = (except: string) => [...mine.filter((m) => m.id !== except).map((m) => m.voice), ...ai.filter((a) => a.key !== except).map((a) => a.voice)];
   const toggleMine = (c: Character) => setMine((l) => l.some((m) => m.id === c.id) ? l.filter((m) => m.id !== c.id)
     : l.length >= 6 ? l : [...l, { id: c.id, gender: "other", voice: c.voice || pickVoice("other", l.map((m) => m.voice), narrator, allowed) }]);
   const cast = source === "mine" ? mine.length : ai.length;
   const cost = autoRunCost({ aiCharacters: source === "ai" ? ai.length : 0, scenes: sceneCount, animate: mode === "ai" });
-  const clampSeconds = (n: number, sc = sceneCount) => Math.min(sc * 10, Math.max(sc * 3, Math.round(n) || sc * 7));
   const moods = MUSIC_MOODS.filter((m) => m.value !== "custom");
 
   return <div className="space-y-6">
@@ -87,9 +88,8 @@ export default function AutoStoryPanel({ library, urls, narrator, pro, maxScenes
 
     <div><Label htmlFor="auto-idea">Story idea (optional)</Label><Textarea id="auto-idea" maxLength={600} value={idea} onChange={(e) => setIdea(e.target.value)} placeholder="Leave blank and AI invents an original story" /></div>
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <div><Label>Number of scenes</Label><Select value={String(sceneCount)} onValueChange={(v) => { const n = Number(v); setSceneCount(n); setTotalSeconds((t) => clampSeconds(t, n)); }}><SelectTrigger aria-label="Number of scenes"><SelectValue /></SelectTrigger>
-        <SelectContent>{Array.from({ length: Math.min(maxScenes, 12) }, (_, i) => i + 1).map((n) => <SelectItem key={n} value={String(n)}>{n} {n === 1 ? "scene" : "scenes"}</SelectItem>)}</SelectContent></Select></div>
-      <div><Label htmlFor="auto-length">Story length (Seconds)</Label><Input id="auto-length" type="number" min={sceneCount * 3} max={sceneCount * 10} value={totalSeconds} onChange={(e) => setTotalSeconds(Number(e.target.value))} onBlur={() => setTotalSeconds((t) => clampSeconds(t))} /></div>
+      <div><Label>Number of scenes</Label><Select value={String(sceneCount)} onValueChange={(v) => { const n = Number(v); setSceneCount(n); }}><SelectTrigger aria-label="Number of scenes"><SelectValue /></SelectTrigger>
+        <SelectContent>{Array.from({ length: Math.min(maxScenes, 12) }, (_, i) => i + 1).map((n) => <SelectItem key={n} value={String(n)}>{n} {n === 1 ? "scene" : "scenes"} · about {n * SCENE_SECONDS >= 60 ? `${Math.round(n * SCENE_SECONDS / 6) / 10} Minutes` : `${n * SCENE_SECONDS} Seconds`}</SelectItem>)}</SelectContent></Select></div>
       <div><Label>Shape</Label><Select value={aspect} onValueChange={(v) => onAspect(v as "16:9" | "9:16")}><SelectTrigger aria-label="Shape"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="16:9">Wide 16:9</SelectItem><SelectItem value="9:16">Shorts 9:16</SelectItem></SelectContent></Select></div>
       <div><Label>Background music</Label><Select value={musicMood} onValueChange={setMusicMood}><SelectTrigger aria-label="Background music"><SelectValue /></SelectTrigger><SelectContent>{moods.map((m) => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent></Select></div>
     </div>
@@ -103,7 +103,7 @@ export default function AutoStoryPanel({ library, urls, narrator, pro, maxScenes
       <p className="mt-1 text-xs text-muted-foreground">{source === "ai" ? `${ai.length} AI characters × 3, ` : ""}story 2, an AI background (3) and voiceover (2) for each scene{mode === "ai" ? ", plus 25 per animated scene" : ""}. Failed steps are refunded.</p>
     </div>
     <div className="flex flex-wrap items-center gap-3">
-      <Button size="lg" disabled={busy || !cast} onClick={() => onStart({ source, mine, ai: ai.map((a, i) => ({ ...a, name: a.name.trim() || AI_NAMES[i] })), idea: idea.trim(), sceneCount, totalSeconds: clampSeconds(totalSeconds), musicMood, musicVolume })}>
+      <Button size="lg" disabled={busy || !cast} onClick={() => onStart({ source, mine, ai: ai.map((a, i) => ({ ...a, name: a.name.trim() || AI_NAMES[i] })), idea: idea.trim(), sceneCount, totalSeconds: sceneCount * SCENE_SECONDS, musicMood, musicVolume })}>
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}Generate story and video with AI</Button>
       {!cast && <span className="text-sm text-muted-foreground">Choose at least one character.</span>}
       {progress && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Sparkles className="h-4 w-4 text-primary" />{progress}</p>}

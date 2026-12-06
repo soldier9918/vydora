@@ -45,7 +45,7 @@ describe("full Character Studio stories", () => {
   it("creates the requested number of scenes with exactly the selected total target", () => {
     expect(sceneTimings(5, 42)).toEqual([9, 9, 8, 8, 8]);
     expect(sceneTimings(5, 42).reduce((a, b) => a + b)).toBe(42);
-    expect(() => sceneTimings(5, 51)).toThrow();
+    expect(() => sceneTimings(5, 151)).toThrow();
   });
   it("accepts tagged conversations between the selected characters", () => {
     expect(parseFullStoryResult(result(), request()).scenes[0].narration).toBe('Zeb: "Hey Froggy!"\nFroggy: "How is it going Cap!"');

@@ -379,7 +379,7 @@ export default function CharacterCreate() {
                         <Plus className="h-3 w-3" />{c.name}{c.voice ? "" : " (narrator voice)"}</Button>)}</div>
                       : <p className="mt-1 text-xs text-muted-foreground">Write "Name: line" to have a character speak in their own voice.</p>; })()}</div>
                 <div className="grid grid-cols-2 gap-3">
-                  <div><Label htmlFor={`dur-${s.id}`}>Length (Seconds)</Label><Input id={`dur-${s.id}`} type="number" min={3} max={10} value={s.seconds} onChange={(e) => update(i, { seconds: Math.min(10, Math.max(3, Number(e.target.value) || 6)) })} /></div>
+                  <div><Label htmlFor={`dur-${s.id}`}>Length (Seconds)</Label><Input id={`dur-${s.id}`} type="number" min={3} max={30} value={s.seconds} onChange={(e) => update(i, { seconds: Math.min(30, Math.max(3, Number(e.target.value) || 6)) })} /></div>
                   <div><Label htmlFor={`cam-${s.id}`}>Camera movement</Label><select id={`cam-${s.id}`} className={sel} value={s.camera} disabled={mode === "ai"} onChange={(e) => update(i, { camera: e.target.value })}>
                     {CAMERAS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select></div>
                 </div>

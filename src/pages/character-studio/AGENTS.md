@@ -11,3 +11,4 @@
 - Finished character videos stay in Character Studio: `CharacterVideoPanel` plays/downloads them on the create page (same `video-export` flow); My videos opens them via their `character_projects` row. Why: Character Studio is its own experience, not the generic editor.
 - Character video subtitles use the `dialogue` caption style (`src/lib/dialogueCaptions.ts`): one full sentence per speaker turn, coloured per speaker from voice_cast order. Why: viewers can follow who is talking.
 - Create page = two accordion sections: 1) AutoStoryPanel runs AI characters (`character-make`, COSTS.image each, cut out in-browser, saved to library) → full story → AI background per scene → normal Generate; 2) manual storyboard. Estimate via `autoRunCost` (src/lib/characterAuto.ts). Why: one-click option reuses the same paid functions and pipeline.
+- AI full story runs use 30 Seconds per scene (no length input); story validation allows 3–30 Seconds per scene.

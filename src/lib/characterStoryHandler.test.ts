@@ -70,7 +70,7 @@ describe("full story charging and validation", () => {
     expect(response.status).toBe(403); expect(mocks.charge).not.toHaveBeenCalled(); expect(mocks.stream).not.toHaveBeenCalled();
   });
   it("rejects invalid target lengths without spending credits", async () => {
-    const response = await run({ ...body(), totalSeconds: 21 });
+    const response = await run({ ...body(), totalSeconds: 61 });
     expect(response.status).toBe(400); expect(mocks.charge).not.toHaveBeenCalled(); expect(mocks.stream).not.toHaveBeenCalled();
   });
 });

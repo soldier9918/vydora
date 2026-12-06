@@ -17,7 +17,7 @@ export default function StoryAiPanel({ settings, onChange, cast, urls, voice, on
   const patch = (value: Partial<StudioStorySettings>) => onChange({ ...settings, ...value });
   const setCount = (value: number) => {
     const sceneCount = Math.min(maxScenes, Math.max(1, Math.round(value) || 1));
-    patch({ sceneCount, totalSeconds: Math.min(sceneCount * 10, Math.max(sceneCount * 3, settings.totalSeconds)) });
+    patch({ sceneCount, totalSeconds: Math.min(sceneCount * 30, Math.max(sceneCount * 3, settings.totalSeconds)) });
   };
   return <section aria-label="Generate Story AI" className="border-y border-primary/40 py-5">
     <div className="mb-4 flex items-center gap-2"><Sparkles className="h-5 w-5 text-primary" /><h2 className="font-display text-xl font-semibold">Generate Story AI</h2><span className="ml-auto text-sm font-semibold text-primary">2 credits</span></div>
@@ -30,8 +30,8 @@ export default function StoryAiPanel({ settings, onChange, cast, urls, voice, on
       })}</div></fieldset>
       <div className="grid gap-4 sm:grid-cols-2">
         <div><Label htmlFor="story-scene-count">Number of scenes</Label><Input id="story-scene-count" type="number" min={1} max={maxScenes} value={settings.sceneCount} onChange={(e) => setCount(Number(e.target.value))} /></div>
-        <div><Label htmlFor="story-total-length">Whole story length (Seconds)</Label><Input id="story-total-length" type="number" min={settings.sceneCount * 3} max={settings.sceneCount * 10} value={settings.totalSeconds} onChange={(e) => patch({ totalSeconds: Number(e.target.value) })} onBlur={() => patch({ totalSeconds: Math.min(settings.sceneCount * 10, Math.max(settings.sceneCount * 3, Math.round(settings.totalSeconds) || settings.sceneCount * 6)) })} />
-          <p className="mt-1 text-xs text-muted-foreground">{settings.sceneCount * 3}–{settings.sceneCount * 10} Seconds across {settings.sceneCount} scenes. Spoken timing is approximate.</p></div>
+        <div><Label htmlFor="story-total-length">Whole story length (Seconds)</Label><Input id="story-total-length" type="number" min={settings.sceneCount * 3} max={settings.sceneCount * 30} value={settings.totalSeconds} onChange={(e) => patch({ totalSeconds: Number(e.target.value) })} onBlur={() => patch({ totalSeconds: Math.min(settings.sceneCount * 30, Math.max(settings.sceneCount * 3, Math.round(settings.totalSeconds) || settings.sceneCount * 6)) })} />
+          <p className="mt-1 text-xs text-muted-foreground">{settings.sceneCount * 3}–{settings.sceneCount * 30} Seconds across {settings.sceneCount} scenes. Spoken timing is approximate.</p></div>
       </div>
       <fieldset><legend className="mb-2 text-sm font-medium">Who speaks?</legend><RadioGroup value={settings.speakingMode} onValueChange={(value) => patch({ speakingMode: value === "narrator" ? "narrator" : "characters" })} className="grid gap-3 sm:grid-cols-2">
         <label className="flex cursor-pointer items-center gap-2 border border-border p-3 text-sm"><RadioGroupItem value="narrator" />One narrator</label>

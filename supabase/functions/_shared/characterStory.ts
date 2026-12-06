@@ -9,8 +9,8 @@ export type WrittenScene = StoryOutlineScene & { narration: string };
 export type FullStoryResult = { title: string; idea: string; scenes: WrittenScene[] };
 
 export function sceneTimings(count: number, total: number): number[] {
-  if (!Number.isInteger(count) || count < 1 || count > 50 || !Number.isInteger(total) || total < count * 3 || total > count * 10) {
-    throw new Error("Choose a total length between 3 and 10 Seconds per scene.");
+  if (!Number.isInteger(count) || count < 1 || count > 50 || !Number.isInteger(total) || total < count * 3 || total > count * 30) {
+    throw new Error("Choose a total length between 3 and 30 Seconds per scene.");
   }
   return Array.from({ length: count }, (_, i) => Math.floor(total / count) + (i < total % count ? 1 : 0));
 }
