@@ -157,10 +157,20 @@ export default function MyVideos() {
     },
   });
 
+  // Finished character videos open back in Character Studio through their project.
+  const { data: charProjects } = useQuery({
+    queryKey: ["character-project-links"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("character_projects").select("id, video_id").not("video_id", "is", null);
+      if (error) throw error;
+      return Object.fromEntries((data ?? []).map((p) => [p.video_id as string, p.id]));
+    },
+  });
+
   type ListRow = {
     id: string; title: string; topic: string; created_at: string;
     thumb: string | null; credits: number; kind: Kind; typeLabel: string;
-    isDraft: boolean; thumbnail_path: string | null;
+    isDraft: boolean; thumbnail_path: string | null; projectId?: string | null;
   };
 
   // Finished videos and unsaved-yet character storyboards, in one list.
@@ -172,7 +182,7 @@ export default function MyVideos() {
         thumb: v.thumb, credits: v.credits, kind,
         typeLabel: kind === "series" ? (v.title.match(/\[Part \d+\/\d+\]/)?.[0].slice(1, -1) ?? "Series")
           : v.aspect_ratio === "9:16" ? "9:16 Short" : "16:9 Video",
-        isDraft: false, thumbnail_path: v.thumbnail_path,
+        isDraft: false, thumbnail_path: v.thumbnail_path, projectId: charProjects?.[v.id] ?? null,
       };
     }),
     ...(drafts ?? []),
@@ -269,7 +279,7 @@ export default function MyVideos() {
                     {list.length === 0 && <tr><td colSpan={9} className="px-3 py-6 text-center text-muted-foreground">No videos match.</td></tr>}
                     {list.map((v) => {
                       const yt = published?.[v.id];
-                      const open = v.isDraft ? `/character-studio/create?project=${v.id}` : `/video/${v.id}`;
+                      const open = v.isDraft ? `/character-studio/create?project=${v.id}` : v.kind === "character" && v.projectId ? `/character-studio/create?project=${v.projectId}` : `/video/${v.id}`;
                       return (
                         <tr key={v.id} className="border-b border-border last:border-0 hover:bg-muted/40">
                           <td className="px-3 py-2">

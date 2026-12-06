@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowLeft, ArrowUp, Copy, FlipHorizontal, ImagePlus, Loader2, Plus, Save, Sparkles, Trash2, Wand2 } from "lucide-react";
 import { toast } from "sonner";
@@ -8,6 +8,7 @@ import SiteFooter from "@/components/SiteFooter";
 import CreatePaymentModal from "@/components/CreatePaymentModal";
 import StoryAiPanel from "./StoryAiPanel";
 import StoryScript from "./StoryScript";
+import CharacterVideoPanel from "./CharacterVideoPanel";
 import { DEFAULT_STORY_SETTINGS, saveStudioScenes, storyScenes, storyBackgrounds, storyAudioSettings, defaultStoryCast, type SavedStoryScene, type StudioStorySettings } from "@/lib/characterStory";
 import { parseFullStoryInput, parseFullStoryResult } from "../../../supabase/functions/_shared/characterStory";
 import { MAX_SCENES_BY_TIER, voiceAllowed } from "@/lib/tiers";
@@ -32,12 +33,12 @@ const sel = "w-full rounded-md border border-input bg-background px-3 py-2 text-
 
 export default function CharacterCreate() {
   const { user } = useAuth();
-  const navigate = useNavigate();
   const qc = useQueryClient();
   const [params, setParams] = useSearchParams();
   const { data: cast } = useCharacters();
   const { data: account, refetch: refreshAccount } = useAccount();
   const [projectId, setProjectId] = useState<string | null>(null);
+  const [madeVideoId, setMadeVideoId] = useState<string | null>(null);
   const [title, setTitle] = useState("My character video");
   const [rewriteAsk, setRewriteAsk] = useState<((ok: boolean) => void) | null>(null);
   const askRewrite = () => new Promise<boolean>((resolve) => setRewriteAsk(() => resolve));
@@ -66,7 +67,7 @@ export default function CharacterCreate() {
       if (id) {
         const { data } = await supabase.from("character_projects").select("*").eq("id", id).maybeSingle();
         if (data) {
-          setProjectId(data.id); setTitle(data.title); setMode(data.mode as CharacterMode); setAspect(data.aspect_ratio as "16:9" | "9:16"); setVoice(data.voice);
+          setProjectId(data.id); setTitle(data.title); setMode(data.mode as CharacterMode); setAspect(data.aspect_ratio as "16:9" | "9:16"); setVoice(data.voice); setMadeVideoId(data.video_id ?? null);
           const list = (Array.isArray(data.scenes) ? data.scenes : []) as unknown as SavedStoryScene[];
           if (list.length) setScenes(list);
           if (list[0]?.studioSettings) setStorySettings({ ...DEFAULT_STORY_SETTINGS, ...list[0].studioSettings });
@@ -223,8 +224,10 @@ export default function CharacterCreate() {
           }
         }
       }
-      toast.success("Your character video is ready to review and download.");
-      navigate(`/video/${video.id}`);
+      toast.success("Your character video is ready to play and download.");
+      setMadeVideoId(video.id);
+      void qc.invalidateQueries({ queryKey: ["character-video", video.id] });
+      window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (e) {
       toast.error((e as Error).message || "Something went wrong.");
       if (videoId) toast.info("Anything already made is saved in My videos.");
@@ -238,6 +241,7 @@ export default function CharacterCreate() {
       <Link to="/character-studio" className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary"><ArrowLeft className="h-4 w-4" />Character Studio</Link>
       <h1 className="mb-6 font-display text-3xl font-bold">Create a character video</h1>
       {noCast && <div className="mb-6 rounded-lg border border-primary/40 bg-primary/5 p-4 text-sm">You have no characters yet. <Link className="font-semibold text-primary underline" to="/character-studio/library?new=upload">Upload a character</Link> to add it to your scenes.</div>}
+      {madeVideoId && <div className="mb-6"><CharacterVideoPanel videoId={madeVideoId} /></div>}
       <fieldset disabled={storyBusy || !!progress} className="grid min-w-0 gap-6">
         <div className="space-y-4">
           {scenes.map((s, i) => <section key={s.id} aria-label={`Scene ${i + 1}`} className="rounded-lg border border-border bg-card p-4">
