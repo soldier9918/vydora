@@ -21,7 +21,7 @@ const badgeClass = (kind: Kind) =>
     : kind === "article" ? "bg-accent text-accent-foreground"
     : kind === "ad" ? "bg-primary text-primary-foreground"
     : kind === "autopilot" ? "border border-primary/40 bg-primary/10 text-primary"
-    : kind === "character" ? "bg-secondary text-secondary-foreground"
+    : kind === "character" ? "border border-tools-sky/40 bg-tools-sky/15 text-tools-sky"
     : "bg-muted text-muted-foreground";
 
 export default function MyVideos() {
