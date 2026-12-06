@@ -113,3 +113,6 @@ Validation: real disposable-account character write denial, atomic 22-scene cap 
 - [x] Add optional idea, cast, scene count, total length, narrator/character speech and music controls.
 - [x] Generate and validate a complete editable story with settings preserved through saving and video creation.
 - [x] Test full/blank requests, dialogue modes, limits and refunds; 40 tests passed. Signed-in simulated generation and real disposable-project save/readback verified; mobile no overflow. No paid AI call or existing project, payment or credit change made.
+
+# My videos
+- [x] List character storyboards as drafts in My videos and file generated character videos under a Character video filter.

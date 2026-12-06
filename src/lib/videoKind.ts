@@ -1,5 +1,5 @@
 /** How a video is filed in My videos. */
-export type Kind = "normal" | "article" | "ad" | "series" | "autopilot";
+export type Kind = "normal" | "article" | "ad" | "series" | "autopilot" | "character";
 
 export const KIND_GROUPS: { kind: Kind; label: string }[] = [
   { kind: "normal", label: "Videos" },
@@ -7,6 +7,7 @@ export const KIND_GROUPS: { kind: Kind; label: string }[] = [
   { kind: "ad", label: "Product Ad" },
   { kind: "series", label: "Series" },
   { kind: "autopilot", label: "Autopilot" },
+  { kind: "character", label: "Character video" },
 ];
 
 export const KIND_LABELS: Record<Kind, string> = {
@@ -15,6 +16,7 @@ export const KIND_LABELS: Record<Kind, string> = {
   ad: "Product Ad",
   series: "Series",
   autopilot: "Autopilot",
+  character: "Character video",
 };
 
 /**
@@ -25,10 +27,11 @@ export const KIND_LABELS: Record<Kind, string> = {
  * - Autopilot videos are known from the plan that made them.
  */
 export function videoKind(
-  v: { id: string; title: string; source_url?: string | null; kind?: string | null },
+  v: { id: string; title: string; source_url?: string | null; kind?: string | null; style?: string | null },
   autopilotIds?: Set<string>,
 ): Kind {
   if (v.kind === "ad") return "ad";
+  if (v.kind === "character" || v.style === "Character Studio") return "character";
   if (/\[Part \d+\/\d+\]/.test(v.title)) return "series";
   if (v.source_url) return "article";
   if (autopilotIds?.has(v.id)) return "autopilot";

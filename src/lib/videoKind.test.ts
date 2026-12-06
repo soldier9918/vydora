@@ -16,4 +16,17 @@ describe("videoKind", () => {
     expect(KIND_LABELS.ad).toBe("Product Ad");
     expect(KIND_GROUPS.map((g) => g.kind)).toContain("ad");
   });
+
+  it("files a Character Studio video as a character video by its kind", () => {
+    expect(videoKind({ id: "c1", title: "Froggy's Big Day", kind: "character" })).toBe("character");
+  });
+
+  it("files an older Character Studio video by its style when no kind was stored", () => {
+    expect(videoKind({ id: "c2", title: "Captain Barnaby Sails", style: "Character Studio", kind: "normal" })).toBe("character");
+  });
+
+  it("labels the character category and keeps it in the filter list", () => {
+    expect(KIND_LABELS.character).toBe("Character video");
+    expect(KIND_GROUPS.map((g) => g.kind)).toContain("character");
+  });
 });

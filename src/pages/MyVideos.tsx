@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, ArrowUpDown, Copy, Download, ImagePlus, Plus, Search, Trash2, Youtube } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Copy, Download, ImagePlus, Pencil, Plus, Search, Trash2, Youtube } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
@@ -13,6 +13,16 @@ import { CREDIT_COSTS } from "@/lib/credits";
 import { estimateCredits } from "@/lib/credits";
 import { duplicateVideo, useAccount, isReadOnlyAccount } from "@/lib/account";
 import { KIND_GROUPS as GROUPS, KIND_LABELS, videoKind, type Kind } from "@/lib/videoKind";
+import { characterVideoCost, type CharacterMode } from "@/lib/characterStudio";
+
+/** Colour for the category pill in the list. */
+const badgeClass = (kind: Kind) =>
+  kind === "series" ? "bg-primary/15 text-primary"
+    : kind === "article" ? "bg-accent text-accent-foreground"
+    : kind === "ad" ? "bg-primary text-primary-foreground"
+    : kind === "autopilot" ? "border border-primary/40 bg-primary/10 text-primary"
+    : kind === "character" ? "bg-secondary text-secondary-foreground"
+    : "bg-muted text-muted-foreground";
 
 export default function MyVideos() {
   const [thumbBusy, setThumbBusy] = useState<string | null>(null);
@@ -23,11 +33,13 @@ export default function MyVideos() {
   type SortKey = "name" | "category" | "type" | "credits" | "youtube" | "created";
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "created", dir: -1 });
   const toggleSort = (key: SortKey) => setSort((s) => (s.key === key ? { key, dir: s.dir === 1 ? -1 : 1 } : { key, dir: 1 }));
-  const [toDelete, setToDelete] = useState<{ id: string; title: string } | null>(null);
+  const [toDelete, setToDelete] = useState<{ id: string; title: string; draft: boolean } | null>(null);
   const removeVideo = async () => {
     if (!toDelete) return;
-    const { error } = await supabase.from("videos").delete().eq("id", toDelete.id);
-    if (error) toast.error(error.message); else { toast.success("Video deleted"); queryClient.invalidateQueries({ queryKey: ["videos"] }); }
+    const { error } = toDelete.draft
+      ? await supabase.from("character_projects").delete().eq("id", toDelete.id)
+      : await supabase.from("videos").delete().eq("id", toDelete.id);
+    if (error) toast.error(error.message); else { toast.success(toDelete.draft ? "Draft deleted" : "Video deleted"); queryClient.invalidateQueries({ queryKey: ["videos"] }); queryClient.invalidateQueries({ queryKey: ["character-drafts"] }); }
     setToDelete(null);
   };
   const { data: published } = useQuery({
@@ -115,6 +127,57 @@ export default function MyVideos() {
     },
   });
 
+  // Character Studio storyboards that haven't become a video yet — they show in this list as drafts.
+  const { data: drafts, isLoading: draftsLoading } = useQuery({
+    queryKey: ["character-drafts"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("character_projects")
+        .select("id, title, mode, aspect_ratio, scenes, updated_at")
+        .is("video_id", null)
+        .order("updated_at", { ascending: false });
+      if (error) throw error;
+      type DraftScene = { description?: string; narration?: string };
+      return (data ?? []).map((p) => {
+        const scenes = (Array.isArray(p.scenes) ? p.scenes : []) as DraftScene[];
+        const mode: CharacterMode = p.mode === "ai" ? "ai" : "exact";
+        return {
+          id: p.id,
+          title: p.title,
+          topic: scenes.map((s) => s.description ?? "").filter(Boolean).join(" ").slice(0, 500),
+          created_at: p.updated_at,
+          thumb: null as string | null,
+          credits: characterVideoCost(scenes.map((s) => ({ narration: (s.narration ?? "").trim() })), mode),
+          kind: "character" as Kind,
+          typeLabel: p.aspect_ratio === "9:16" ? "9:16 Short" : "16:9 Video",
+          isDraft: true,
+          thumbnail_path: null,
+        };
+      });
+    },
+  });
+
+  type ListRow = {
+    id: string; title: string; topic: string; created_at: string;
+    thumb: string | null; credits: number; kind: Kind; typeLabel: string;
+    isDraft: boolean; thumbnail_path: string | null;
+  };
+
+  // Finished videos and unsaved-yet character storyboards, in one list.
+  const rows: ListRow[] = [
+    ...(videos ?? []).map((v): ListRow => {
+      const kind = videoKind(v, autopilotIds);
+      return {
+        id: v.id, title: v.title, topic: v.topic ?? "", created_at: v.created_at,
+        thumb: v.thumb, credits: v.credits, kind,
+        typeLabel: kind === "series" ? (v.title.match(/\[Part \d+\/\d+\]/)?.[0].slice(1, -1) ?? "Series")
+          : v.aspect_ratio === "9:16" ? "9:16 Short" : "16:9 Video",
+        isDraft: false, thumbnail_path: v.thumbnail_path,
+      };
+    }),
+    ...(drafts ?? []),
+  ];
+
   const SortTh = ({ label, k, className = "" }: { label: string; k: SortKey; className?: string }) => (
     <th className={`px-3 py-2 font-medium ${className}`}>
       <button type="button" onClick={() => toggleSort(k)} className="inline-flex items-center gap-1 uppercase tracking-wide hover:text-foreground">
@@ -162,8 +225,8 @@ export default function MyVideos() {
         </div>
 
         <div className="mt-4">
-          {isLoading && <p className="text-muted-foreground">Loading…</p>}
-          {videos?.length === 0 && (
+          {(isLoading || draftsLoading) && <p className="text-muted-foreground">Loading…</p>}
+          {!isLoading && !draftsLoading && rows.length === 0 && (
             <div className="rounded-xl border border-dashed border-border p-10 text-center">
               <p className="text-muted-foreground">No videos yet — your finished projects will appear here.</p>
               {account && !account.isAdmin && !account.canGenerate
@@ -171,21 +234,16 @@ export default function MyVideos() {
                 : <Button className="mt-4" asChild><Link to="/create">Create your first video</Link></Button>}
             </div>
           )}
-          {videos && videos.length > 0 && (() => {
+          {rows.length > 0 && (() => {
             const term = q.trim().toLowerCase();
-            const typeOf = (v: (typeof videos)[number]) => {
-              const kind = videoKind(v, autopilotIds);
-              return kind === "series" ? (v.title.match(/\[Part \d+\/\d+\]/)?.[0].slice(1, -1) ?? "Series")
-                : v.aspect_ratio === "9:16" ? "9:16 Short" : "16:9 Video";
-            };
-            const list = videos
-              .filter((v) => (filter === "all" || videoKind(v, autopilotIds) === filter) && (!term || v.title.toLowerCase().includes(term) || (v.topic ?? "").toLowerCase().includes(term)))
+            const list = rows
+              .filter((v) => (filter === "all" || v.kind === filter) && (!term || v.title.toLowerCase().includes(term) || v.topic.toLowerCase().includes(term)))
               .sort((a, b) => {
                 const d = sort.dir;
                 switch (sort.key) {
                   case "name": return d * a.title.localeCompare(b.title);
-                  case "category": return d * videoKind(a, autopilotIds).localeCompare(videoKind(b, autopilotIds));
-                  case "type": return d * typeOf(a).localeCompare(typeOf(b));
+                  case "category": return d * a.kind.localeCompare(b.kind);
+                  case "type": return d * a.typeLabel.localeCompare(b.typeLabel);
                   case "credits": return d * (a.credits - b.credits);
                   case "youtube": return d * ((published?.[a.id] ? 1 : 0) - (published?.[b.id] ? 1 : 0));
                   case "created": default: return d * (new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
@@ -210,35 +268,40 @@ export default function MyVideos() {
                   <tbody>
                     {list.length === 0 && <tr><td colSpan={9} className="px-3 py-6 text-center text-muted-foreground">No videos match.</td></tr>}
                     {list.map((v) => {
-                      const kind = videoKind(v, autopilotIds);
-                      const typeLabel = typeOf(v);
                       const yt = published?.[v.id];
+                      const open = v.isDraft ? `/character-studio/create?project=${v.id}` : `/video/${v.id}`;
                       return (
                         <tr key={v.id} className="border-b border-border last:border-0 hover:bg-muted/40">
                           <td className="px-3 py-2">
-                            <Link to={`/video/${v.id}`}>
+                            <Link to={open}>
                               {v.thumb ? <img src={v.thumb} alt="" className="h-9 w-16 rounded object-cover" />
                                 : <div className="flex h-9 w-16 items-center justify-center rounded bg-muted text-[10px] text-muted-foreground">No image</div>}
                             </Link>
                           </td>
-                          <td className="max-w-[220px] px-3 py-2"><Link to={`/video/${v.id}`} className="line-clamp-2 font-semibold hover:text-primary">{v.title}</Link></td>
-                          <td className="px-3 py-2"><span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${kind === "series" ? "bg-primary/15 text-primary" : kind === "article" ? "bg-accent text-accent-foreground" : kind === "ad" ? "bg-primary text-primary-foreground" : kind === "autopilot" ? "border border-primary/40 bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>{KIND_LABELS[kind]}</span></td>
-                          <td className="px-3 py-2"><span className="whitespace-nowrap rounded-full border border-border px-2 py-0.5 text-xs">{typeLabel}</span></td>
-                          <td className="max-w-[240px] px-3 py-2 text-muted-foreground"><span className="line-clamp-2" title={v.topic ?? ""}>{v.topic}</span></td>
+                          <td className="max-w-[220px] px-3 py-2"><Link to={open} className="line-clamp-2 font-semibold hover:text-primary">{v.title}</Link></td>
+                          <td className="px-3 py-2"><span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${badgeClass(v.kind)}`}>{KIND_LABELS[v.kind]}</span>{v.isDraft && <span className="ml-1 whitespace-nowrap rounded-full border border-dashed border-border px-2 py-0.5 text-xs text-muted-foreground">Draft</span>}</td>
+                          <td className="px-3 py-2"><span className="whitespace-nowrap rounded-full border border-border px-2 py-0.5 text-xs">{v.typeLabel}</span></td>
+                          <td className="max-w-[240px] px-3 py-2 text-muted-foreground"><span className="line-clamp-2" title={v.topic}>{v.topic}</span></td>
                           <td className="whitespace-nowrap px-3 py-2 font-semibold text-primary">⚡ ~{v.credits}</td>
                           <td className="px-3 py-2">
-                            {yt ? <><a href={`https://youtu.be/${yt}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-primary/15 px-2 py-0.5 text-xs font-medium text-primary"><Youtube className="h-3.5 w-3.5" />Watch</a>
+                            {v.isDraft ? <span className="whitespace-nowrap text-xs text-muted-foreground">Draft · not published</span>
+                              : yt ? <><a href={`https://youtu.be/${yt}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-primary/15 px-2 py-0.5 text-xs font-medium text-primary"><Youtube className="h-3.5 w-3.5" />Watch</a>
                               {" "}<a href={`https://studio.youtube.com/video/${yt}/edit`} target="_blank" rel="noreferrer" className="whitespace-nowrap text-xs text-muted-foreground underline hover:text-primary">Studio</a></>
                               : <Link to={`/video/${v.id}?publish=1`} className="whitespace-nowrap text-xs text-muted-foreground hover:text-primary">Not published · <span className="underline">Publish</span></Link>}
                           </td>
                           <td className="whitespace-nowrap px-3 py-2 text-muted-foreground">{new Date(v.created_at).toLocaleDateString()}</td>
                           <td className="px-3 py-2">
                             <div className="flex justify-end gap-1">
+                              {v.isDraft ? <>
+                                <Button size="icon" variant="ghost" className="h-8 w-8" title="Edit storyboard" asChild><Link to={open}><Pencil className="h-4 w-4" /></Link></Button>
+                                <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive hover:text-destructive" title="Delete draft" onClick={() => setToDelete({ id: v.id, title: v.title, draft: true })}><Trash2 className="h-4 w-4" /></Button>
+                              </> : <>
                               <Button size="icon" variant="ghost" className="h-8 w-8" title={`${v.thumbnail_path ? "Regenerate" : "Generate"} thumbnail · ${CREDIT_COSTS.thumbnail} cr`} disabled={thumbBusy === v.id} onClick={() => makeThumbnail(v.id)}><ImagePlus className="h-4 w-4" /></Button>
                               <Button size="icon" variant="ghost" className="h-8 w-8" title="Download (opens the editor to export)" asChild><Link to={`/video/${v.id}`}><Download className="h-4 w-4" /></Link></Button>
                               <Button size="icon" variant="ghost" className="h-8 w-8" title="Publish to YouTube" asChild><Link to={`/video/${v.id}?publish=1`}><Youtube className="h-4 w-4" /></Link></Button>
                               <Button size="icon" variant="ghost" className="h-8 w-8" title="Duplicate" disabled={dupBusy === v.id || readOnly} onClick={() => duplicate(v.id)}><Copy className="h-4 w-4" /></Button>
-                              <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive hover:text-destructive" title="Delete" onClick={() => setToDelete({ id: v.id, title: v.title })}><Trash2 className="h-4 w-4" /></Button>
+                              <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive hover:text-destructive" title="Delete" onClick={() => setToDelete({ id: v.id, title: v.title, draft: false })}><Trash2 className="h-4 w-4" /></Button>
+                              </>}
                             </div>
                           </td>
                         </tr>
@@ -253,7 +316,7 @@ export default function MyVideos() {
         <AlertDialog open={!!toDelete} onOpenChange={(o) => !o && setToDelete(null)}>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Delete this video?</AlertDialogTitle>
+              <AlertDialogTitle>{toDelete?.draft ? "Delete this draft?" : "Delete this video?"}</AlertDialogTitle>
               <AlertDialogDescription>"{toDelete?.title}" will be removed from My videos. This can't be undone.</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

@@ -184,7 +184,7 @@ export default function CharacterCreate() {
       setProgress("Placing your characters…");
       const motion = motionForScenes(scenes);
       const { data: video, error } = await supabase.from("videos").insert({
-        user_id: user.id, title: title.trim() || "My character video", topic: scenes.map((s) => s.description).filter(Boolean).join(" ").slice(0, 500) || title,
+        user_id: user.id, title: title.trim() || "My character video", kind: "character", topic: scenes.map((s) => s.description).filter(Boolean).join(" ").slice(0, 500) || title,
         style: "Character Studio", voice, ...storyAudioSettings(storySettings, cast?.list ?? [], voice, fresh.data.tier !== "free"), aspect_ratio: aspect, motion_enabled: motion.enabled, motion_type: motion.type,
         target_seconds: scenes.reduce((n, s) => n + s.seconds, 0),
       }).select("id").single();
