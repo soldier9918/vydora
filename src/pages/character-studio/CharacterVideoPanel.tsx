@@ -41,7 +41,7 @@ export default function CharacterVideoPanel({ videoId }: { videoId: string }) {
     const next = () => (idx + 1 < data.scenes.length ? setIdx(idx + 1) : (setPlaying(false), setIdx(0)));
     const a = audio.current;
     if (scene.audio_path && a) { a.src = data.urls[scene.audio_path]; a.onended = next; a.ontimeupdate = () => setFrac(a.duration ? a.currentTime / a.duration : 0); void a.play().catch(next); return () => { a.onended = null; a.pause(); }; }
-    const t = setTimeout(next, 4000); return () => clearTimeout(t);
+    const t0 = Date.now(); const iv = setInterval(() => setFrac(Math.min(1, (Date.now() - t0) / 4000)), 100); const t = setTimeout(next, 4000); return () => { clearTimeout(t); clearInterval(iv); };
   }, [playing, idx, scene, data]);
 
   const download = async () => {
@@ -92,7 +92,7 @@ export default function CharacterVideoPanel({ videoId }: { videoId: string }) {
     </div>
     <div className={`relative overflow-hidden rounded-md bg-black ${tall ? "mx-auto aspect-[9/16] max-w-sm" : "aspect-video"}`}>
       {scene?.clip_path ? <video key={scene.id} src={data.urls[scene.clip_path]} autoPlay={playing} muted loop className="h-full w-full object-contain" />
-        : scene?.image_path ? <img src={data.urls[scene.image_path]} alt={`Scene ${idx + 1}`} className="h-full w-full object-contain" /> : null}
+        : scene?.image_path ? <img src={data.urls[scene.image_path]} alt={`Scene ${idx + 1}`} className="h-full w-full object-contain transition-transform duration-500 ease-linear" style={{ transform: playing ? `scale(${1 + 0.12 * frac}) translateX(${(idx % 2 ? -1 : 1) * 2 * frac}%)` : undefined }} /> : null}
       {!playing && pct === null && <button type="button" onClick={() => setPlaying(true)} aria-label="Play video" className="absolute inset-0 flex items-center justify-center bg-black/30 transition-colors hover:bg-black/40"><span className="flex h-20 w-20 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg"><Play className="ml-1 h-10 w-10 fill-current" /></span></button>}
       {playing && <button type="button" onClick={() => setPlaying(false)} aria-label="Pause video" className="absolute inset-0" />}
       {playing && turn && <p className="absolute inset-x-4 bottom-4 text-center text-base font-semibold [text-shadow:0_2px_6px_rgba(0,0,0,0.9)]" style={{ color: speakerColour(turn.speaker, speakers) }}>{turn.text}</p>}

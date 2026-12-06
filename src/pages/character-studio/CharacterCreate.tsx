@@ -286,7 +286,7 @@ export default function CharacterCreate() {
       if (plan.backgroundPath) made.forEach((sc, i) => { made[i] = { ...sc, background: { kind: "image", path: plan.backgroundPath! } }; });
       else for (const [i, sc] of made.entries()) {
         setProgress(`Painting background ${i + 1} of ${made.length}…`);
-        try { const { path } = await generateCharacterBackground(sc.description, aspect); made[i] = { ...sc, background: { kind: "image", path } }; }
+        try { const { path } = await generateCharacterBackground(plan.backgroundPrompt ? `${plan.backgroundPrompt}. This scene: ${sc.description}` : sc.description, aspect); made[i] = { ...sc, background: { kind: "image", path } }; }
         catch (e) { toast.error(`Scene ${i + 1}: ${(e as Error).message || "Background failed"}. A plain colour is used instead.`); }
       }
       const bgPaths = made.flatMap((sc) => sc.background.kind === "image" ? [sc.background.path] : []);

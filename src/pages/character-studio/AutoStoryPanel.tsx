@@ -18,7 +18,7 @@ import { AI_NAMES, MAX_AI_CHARACTERS, autoRunCost, pickVoice, voicesForGender, t
 
 export type AutoPlan = {
   source: "mine" | "ai"; mine: { id: string; gender: Gender; voice: string }[]; ai: AiCharacterPlan[];
-  idea: string; sceneCount: number; totalSeconds: number; musicMood: string; musicVolume: number; backgroundPath: string | null;
+  idea: string; sceneCount: number; totalSeconds: number; musicMood: string; musicVolume: number; backgroundPath: string | null; backgroundPrompt: string;
 };
 
 type Props = { library: Character[]; urls: Record<string, string>; narrator: string; pro: boolean; maxScenes: number; busy: boolean; progress: string | null;
@@ -49,6 +49,7 @@ export default function AutoStoryPanel({ library, urls, narrator, pro, maxScenes
     { key: "b", name: AI_NAMES[1], gender: "female", look: "", voice: pickVoice("female", [], narrator, allowed) },
   ]);
   const [idea, setIdea] = useState("");
+  const [bgPrompt, setBgPrompt] = useState("");
   const [sceneCount, setSceneCount] = useState(Math.min(4, maxScenes));
     const [musicMood, setMusicMood] = useState("upbeat");
   const [musicVolume] = useState(30);
@@ -117,6 +118,9 @@ export default function AutoStoryPanel({ library, urls, narrator, pro, maxScenes
         <label className="flex cursor-pointer items-start gap-2 rounded-md border border-border p-3 text-sm"><RadioGroupItem value="ai" className="mt-0.5" /><span><b>AI draws the backgrounds</b><span className="block text-xs text-muted-foreground">A new background for each scene, 3 credits each.</span></span></label>
         <label className="flex cursor-pointer items-start gap-2 rounded-md border border-border p-3 text-sm"><RadioGroupItem value="own" className="mt-0.5" /><span><b>Upload my own background</b><span className="block text-xs text-muted-foreground">Free. Used for every scene, and the story is written to fit it.</span></span></label>
       </RadioGroup>
+      {!ownBg && <div className="mt-3"><label htmlFor="auto-bg-prompt" className="text-sm font-medium">Describe the background you want (optional)</label>
+        <Textarea id="auto-bg-prompt" value={bgPrompt} onChange={(e) => setBgPrompt(e.target.value.slice(0, 300))} placeholder="e.g. a sunny meadow with tall flowers and a little wooden bridge" className="mt-1" rows={2} />
+        <p className="mt-1 text-xs text-muted-foreground">Used for every scene's background. Leave blank and AI picks a setting that fits each scene.</p></div>}
       {ownBg && <div className="mt-3 flex flex-wrap items-center gap-3">
         {bg && <img src={bg.url} alt="Your background" className={`rounded-md border border-border object-cover ${aspect === "9:16" ? "aspect-[9/16] w-24" : "aspect-video w-48"}`} />}
         <Button type="button" variant="outline" size="sm" disabled={bgBusy} asChild><label className="cursor-pointer">{bgBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}{bg ? "Change background" : "Upload background"}
@@ -135,7 +139,7 @@ export default function AutoStoryPanel({ library, urls, narrator, pro, maxScenes
       <p className="mt-1 text-xs text-muted-foreground">{source === "ai" ? `${ai.length} AI characters × 3, ` : ""}story 2, {ownBg ? "a voiceover (2)" : "an AI background (3) and voiceover (2)"} for each scene{mode === "ai" ? ", plus 25 per animated scene" : ""}. Failed steps are refunded.</p>
     </div>
     <div className="flex flex-wrap items-center gap-3">
-      <Button size="lg" disabled={busy || !cast || (ownBg && !bg)} onClick={() => onStart({ source, mine, ai: ai.map((a, i) => ({ ...a, name: a.name.trim() || AI_NAMES[i] })), idea: idea.trim(), sceneCount, totalSeconds: sceneCount * SCENE_SECONDS, musicMood, musicVolume, backgroundPath: ownBg ? bg?.path ?? null : null })}>
+      <Button size="lg" disabled={busy || !cast || (ownBg && !bg)} onClick={() => onStart({ source, mine, ai: ai.map((a, i) => ({ ...a, name: a.name.trim() || AI_NAMES[i] })), idea: idea.trim(), sceneCount, totalSeconds: sceneCount * SCENE_SECONDS, musicMood, musicVolume, backgroundPath: ownBg ? bg?.path ?? null : null, backgroundPrompt: ownBg ? "" : bgPrompt.trim() })}>
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}Generate story and video with AI</Button>
       {!cast ? <span className="text-sm text-muted-foreground">Choose at least one character.</span> : ownBg && !bg && <span className="text-sm text-muted-foreground">Upload your background first.</span>}
       {progress && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Sparkles className="h-4 w-4 text-primary" />{progress}</p>}
