@@ -1,6 +1,8 @@
 import type { FullStoryResult, SpeakingMode } from "../../supabase/functions/_shared/characterStory";
 import { newScene, type Character, type StoryScene } from "./characterStudio";
-import { voiceAllowed } from "./tiers";
+import { FREE_VOICES, voiceAllowed } from "./tiers";
+
+const AUTO_VOICES = ["Puck", "Aoede", "Charon", "Kore", "Fenrir", "Leda", "Orus", "Zephyr", "Umbriel", "Callirrhoe"];
 
 export type StudioStorySettings = {
   idea: string; sceneCount: number; totalSeconds: number; speakingMode: SpeakingMode;
@@ -38,10 +40,32 @@ export function storyScenes(result: FullStoryResult, cast: Character[], existing
 export function storyAudioSettings(settings: StudioStorySettings, cast: Character[], narrator: string, paidTier = true) {
   const voiceCast: Record<string, string> = {};
   if (settings.speakingMode === "characters") {
-    for (const character of cast) {
-      const selected = settings.characterVoices[character.id] || character.voice || narrator;
-      voiceCast[character.name] = voiceAllowed(selected, paidTier) ? selected : narrator;
-    }
+    const auto = autoCharacterVoices(cast, settings.characterVoices, narrator, paidTier);
+    for (const character of cast) voiceCast[character.name] = auto[character.id];
   }
   return { voice_cast: voiceCast, music_mood: settings.musicMood, music_enabled: settings.musicMood !== "none", music_volume: settings.musicVolume, music_ducking: true };
+}
+/** Characters for a story: the saved selection, else those placed in scenes, else the whole library. */
+export function defaultStoryCast(selected: string[], scenes: StoryScene[], library: Character[]): string[] {
+  const known = selected.filter((id) => library.some((c) => c.id === id));
+  if (known.length) return known.slice(0, 10);
+  const placed = [...new Set(scenes.flatMap((s) => s.characters.map((p) => p.characterId)))].filter((id) => library.some((c) => c.id === id));
+  return (placed.length ? placed : library.map((c) => c.id)).slice(0, 10);
+}
+
+/** A voice per character: chosen, else saved in the library, else a distinct automatic voice different from the narrator. */
+export function autoCharacterVoices(cast: Character[], chosen: Record<string, string>, narrator: string, paidTier = true): Record<string, string> {
+  const out: Record<string, string> = {};
+  const used = new Set([narrator]);
+  for (const c of cast) {
+    const v = chosen[c.id] || c.voice;
+    if (v && voiceAllowed(v, paidTier)) { out[c.id] = v; used.add(v); }
+  }
+  const pool = paidTier ? AUTO_VOICES : [...FREE_VOICES];
+  for (const c of cast) {
+    if (out[c.id]) continue;
+    const v = pool.find((x) => !used.has(x)) ?? pool.find((x) => x !== narrator) ?? narrator;
+    out[c.id] = v; used.add(v);
+  }
+  return out;
 }

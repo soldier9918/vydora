@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { parseFullStoryInput, parseFullStoryResult, sceneTimings } from "../../supabase/functions/_shared/characterStory";
-import { DEFAULT_STORY_SETTINGS, saveStudioScenes, storyAudioSettings, storyScenes, storyBackgrounds } from "./characterStory";
+import { parseFullStoryInput, parseFullStoryResult, sceneTimings, validateNarration } from "../../supabase/functions/_shared/characterStory";
+import { DEFAULT_STORY_SETTINGS, saveStudioScenes, storyAudioSettings, storyScenes, storyBackgrounds, defaultStoryCast } from "./characterStory";
 import { newScene, type Character } from "./characterStudio";
 
 const cast: Character[] = [
@@ -12,6 +12,16 @@ const result = () => ({ title: "The friendly adventure", idea: "Two friends expl
   { description: "A sunny garden", action: "The friends wave", characters: ["Zeb", "Froggy"], narration: 'Zeb: "Hey Froggy!"\nFroggy: "How is it going Cap!"' },
   { description: "A quiet pond", action: "They smile", characters: ["Froggy"], narration: 'Froggy: "What a lovely day!"' },
 ] });
+describe("automatic story cast", () => {
+  it("uses characters placed in scenes when none are selected, else the library", () => {
+    const scene = { ...newScene(0), characters: [{ characterId: "frog", x: 50, y: 92, size: 60, flip: false }] };
+    expect(defaultStoryCast([], [scene], cast)).toEqual(["frog"]);
+    expect(defaultStoryCast([], [newScene(0)], cast)).toEqual(["zeb", "frog"]);
+  });
+  it("accepts dialogue lines with or without quotes", () => {
+    expect(validateNarration('Froggy: hi\nZeb: "Hey!"', ["Froggy", "Zeb"], "characters")).toContain("Froggy: hi");
+  });
+});
 describe("full Character Studio stories", () => {
   it("keeps each existing background when rewriting the story", () => {
     const existing = [newScene(0), newScene(1)];
@@ -75,8 +85,10 @@ describe("full Character Studio stories", () => {
     const audio = storyAudioSettings({ ...DEFAULT_STORY_SETTINGS, speakingMode: "narrator", musicMood: "none" }, cast, "Kore");
     expect(audio.voice_cast).toEqual({}); expect(audio.music_enabled).toBe(false);
   });
-  it("keeps unassigned or unavailable character voices on the narrator fallback", () => {
-    expect(storyAudioSettings(DEFAULT_STORY_SETTINGS, [{ ...cast[0], voice: null }], "Kore").voice_cast).toEqual({ Zeb: "Kore" });
-    expect(storyAudioSettings({ ...DEFAULT_STORY_SETTINGS, characterVoices: { zeb: "Algenib" } }, cast, "Kore", false).voice_cast.Zeb).toBe("Kore");
+  it("gives characters without a voice their own automatic voice, different from the narrator and each other", () => {
+    const v = storyAudioSettings(DEFAULT_STORY_SETTINGS, [{ ...cast[0], voice: null }, { ...cast[1], voice: null }], "Kore").voice_cast;
+    expect(v.Zeb).not.toBe("Kore"); expect(v.Froggy).not.toBe("Kore"); expect(v.Zeb).not.toBe(v.Froggy);
+    const free = storyAudioSettings({ ...DEFAULT_STORY_SETTINGS, characterVoices: { zeb: "Algenib" } }, cast, "Kore", false).voice_cast;
+    expect(["Aoede", "Puck", "Charon"]).toContain(free.Zeb);
   });
 });

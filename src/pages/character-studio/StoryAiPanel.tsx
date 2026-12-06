@@ -9,7 +9,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { VoiceSelect } from "@/components/VoiceSelect";
 import { MUSIC_MOODS } from "@/lib/music";
 import type { Character } from "@/lib/characterStudio";
-import type { StudioStorySettings } from "@/lib/characterStory";
+import { autoCharacterVoices, type StudioStorySettings } from "@/lib/characterStory";
 
 type Props = { settings: StudioStorySettings; onChange: (settings: StudioStorySettings) => void; cast: Character[]; urls: Record<string, string>; voice: string; onVoice: (voice: string) => void; maxScenes: number; pro: boolean; busy: boolean; onGenerate: () => void };
 
@@ -38,8 +38,8 @@ export default function StoryAiPanel({ settings, onChange, cast, urls, voice, on
         <label className="flex cursor-pointer items-center gap-2 border border-border p-3 text-sm"><RadioGroupItem value="characters" />Characters speak individually</label>
       </RadioGroup></fieldset>
       <div><Label>{settings.speakingMode === "characters" ? "Narrator for introductions" : "Narrator voice"}</Label><VoiceSelect value={voice} onChange={onVoice} pro={pro} disabled={busy} /></div>
-      {settings.speakingMode === "characters" && <div className="grid gap-3 sm:grid-cols-2">{cast.filter((c) => settings.characterIds.includes(c.id)).map((character) => <div key={character.id}>
-        <Label>{character.name}'s voice</Label><VoiceSelect value={settings.characterVoices[character.id] || character.voice || voice} onChange={(value) => patch({ characterVoices: { ...settings.characterVoices, [character.id]: value } })} pro={pro} disabled={busy} /></div>)}</div>}
+      {settings.speakingMode === "characters" && <div className="grid gap-3 sm:grid-cols-2">{(() => { const picked = cast.filter((c) => settings.characterIds.includes(c.id)); const auto = autoCharacterVoices(picked, settings.characterVoices, voice, pro); return picked.map((character) => <div key={character.id}>
+        <Label>{character.name}'s voice</Label><VoiceSelect value={auto[character.id]} onChange={(value) => patch({ characterVoices: { ...settings.characterVoices, [character.id]: value } })} pro={pro} disabled={busy} /></div>); })()}<p className="text-xs text-muted-foreground sm:col-span-2">Each character gets their own voice automatically. Change any voice above if you like.</p></div>}
       <div className="grid gap-4 sm:grid-cols-2">
         <div><Label>Background music</Label><Select value={settings.musicMood} onValueChange={(musicMood) => patch({ musicMood })}><SelectTrigger aria-label="Background music"><SelectValue /></SelectTrigger><SelectContent>{MUSIC_MOODS.filter((m) => m.value !== "custom").map((m) => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent></Select></div>
         <div><Label>Music volume · {settings.musicVolume}%</Label><Slider aria-label="Story music volume" min={0} max={100} step={5} value={[settings.musicVolume]} disabled={settings.musicMood === "none"} onValueChange={([musicVolume]) => patch({ musicVolume })} /></div>

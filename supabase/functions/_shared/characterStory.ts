@@ -48,7 +48,7 @@ export function validateNarration(value: unknown, names: string[], mode: Speakin
   for (const line of narration.split(/\r?\n/)) {
     const match = line.match(/^\s*([^:]{1,40}):\s*(.*)$/);
     if (!match) continue;
-    if (mode === "narrator" || !names.includes(match[1].trim()) || !/^".+"$/.test(match[2].trim())) throw new Error("The story's dialogue did not match the selected characters.");
+    if (mode === "narrator" || !names.includes(match[1].trim()) || !match[2].trim()) throw new Error("The story's dialogue did not match the selected characters.");
     dialogue = true;
   }
   if (mode === "characters" && names.length && !dialogue) throw new Error("Character dialogue was missing from the story.");

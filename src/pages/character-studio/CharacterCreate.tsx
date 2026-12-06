@@ -8,7 +8,7 @@ import SiteFooter from "@/components/SiteFooter";
 import CreatePaymentModal from "@/components/CreatePaymentModal";
 import StoryAiPanel from "./StoryAiPanel";
 import StoryScript from "./StoryScript";
-import { DEFAULT_STORY_SETTINGS, saveStudioScenes, storyScenes, storyBackgrounds, storyAudioSettings, type SavedStoryScene, type StudioStorySettings } from "@/lib/characterStory";
+import { DEFAULT_STORY_SETTINGS, saveStudioScenes, storyScenes, storyBackgrounds, storyAudioSettings, defaultStoryCast, type SavedStoryScene, type StudioStorySettings } from "@/lib/characterStory";
 import { parseFullStoryInput, parseFullStoryResult } from "../../../supabase/functions/_shared/characterStory";
 import { MAX_SCENES_BY_TIER, voiceAllowed } from "@/lib/tiers";
 import { Button } from "@/components/ui/button";
@@ -78,6 +78,13 @@ export default function CharacterCreate() {
     })();
   }, [user, loaded, params, setParams, refreshAccount]);
 
+  // Pre-select the characters already in the storyboard so Generate Story uses them automatically.
+  useEffect(() => {
+    if (!loaded || !cast?.list.length) return;
+    setStorySettings((v) => { const ids = defaultStoryCast(v.characterIds, scenes, cast.list); return ids.join() === v.characterIds.join() ? v : { ...v, characterIds: ids }; });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded, cast]);
+
   const urls = useMemo(() => ({ ...(cast?.urls ?? {}), ...bgUrls }), [cast, bgUrls]);
   const cost = characterVideoCost(scenes, mode);
   const maxSceneCount = Math.min(MAX_SCENES, MAX_SCENES_BY_TIER[account?.tier ?? "free"]);
@@ -131,7 +138,9 @@ export default function CharacterCreate() {
 
   const writeStory = async () => {
     if (storyBusy || progress || aiBgBusy) return;
-    const selected = (cast?.list ?? []).filter((c) => storySettings.characterIds.includes(c.id));
+    const ids = defaultStoryCast(storySettings.characterIds, scenes, cast?.list ?? []);
+    if (ids.join() !== storySettings.characterIds.join()) setStorySettings((v) => ({ ...v, characterIds: ids }));
+    const selected = (cast?.list ?? []).filter((c) => ids.includes(c.id));
     let input;
     try {
       const backgrounds = storyBackgrounds(scenes, storySettings.sceneCount);
