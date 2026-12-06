@@ -220,3 +220,6 @@ export const failExport = (exportId: string, reason?: string) => invoke<{ refund
 
 // Free, cached narrator preview (no credits).
 export const voiceSample = (voice: string, accent?: string) => invoke<{ url: string }>("voice-sample", { voice, accent });
+
+export const makeAiCharacter = (gender: string, look: string) =>
+  invoke<{ path: string }>("character-make", { gender, look });

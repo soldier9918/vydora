@@ -26,7 +26,7 @@ import { canStartCreateGeneration } from "@/lib/createPayment";
 import { VOICES, animateScene, generateCharacterBackground, generateCharacterFullStory, generateSceneAsset, signedUrls } from "@/lib/videoApi";
 import {
   BACKDROPS, CAMERAS, IMAGE_TYPES, MAX_IMAGE_BYTES, MAX_SCENES, characterVideoCost, compositeScene, motionForScenes, moveScene, newScene,
-  addDialogueLine, rememberProject, rememberedProject, scenePrompt, type CharacterMode, type StoryScene,
+  addDialogueLine, rememberProject, rememberedProject, scenePrompt, type Character, type CharacterMode, type StoryScene,
 } from "@/lib/characterStudio";
 
 const sel = "w-full rounded-md border border-input bg-background px-3 py-2 text-sm";
@@ -95,7 +95,8 @@ export default function CharacterCreate() {
   const maxSceneCount = Math.min(MAX_SCENES, MAX_SCENES_BY_TIER[account?.tier ?? "free"]);
   const update = (i: number, patch: Partial<StoryScene>) => setScenes((l) => l.map((s, j) => (j === i ? { ...s, ...patch } : s)));
 
-  const save = async (quiet = false): Promise<string | null> => {
+  const save = (quiet = false, o?: { scenes: StoryScene[]; title: string; storySettings: StudioStorySettings }) => saveWith(quiet, o?.scenes ?? scenes, o?.title ?? title, o?.storySettings ?? storySettings);
+  const saveWith = async (quiet: boolean, scenes: StoryScene[], title: string, storySettings: StudioStorySettings): Promise<string | null> => {
     if (!user) return null;
     setSaving(true);
     try {
@@ -172,17 +173,20 @@ export default function CharacterCreate() {
     update(i, { characters: has ? s.characters.filter((p) => p.characterId !== id) : [...s.characters, { characterId: id, x: n % 2 ? 70 : 30, y: 92, size: 60, flip: false }] });
   };
 
-  const generate = async () => {
-    if (!user || progress || storyBusy || aiBgBusy) return;
+  const generate = (o?: { scenes: StoryScene[]; title: string; list: Character[]; urls: Record<string, string>; storySettings: StudioStorySettings }) =>
+    runGenerate(o?.scenes ?? scenes, o?.title ?? title, o?.list ?? cast?.list ?? [], o?.urls ?? urls, o?.storySettings ?? storySettings, !!o);
+  const runGenerate = async (scenes: StoryScene[], title: string, list: Character[], urls: Record<string, string>, storySettings: StudioStorySettings, auto: boolean) => {
+    const cost = characterVideoCost(scenes, mode);
+    if (!user || (!auto && (progress || storyBusy || aiBgBusy))) return;
     if (!scenes.some((s) => s.characters.length)) return toast.error("Add a character to at least one scene.");
     if (!scenes.every((s) => s.narration.trim() || s.description.trim())) return toast.error("Give every scene a description or narration.");
     const fresh = await refreshAccount();
     if (fresh.isError || !fresh.data) return toast.error("Couldn't check your credits. Please try again.");
     if (!canStartCreateGeneration(fresh.data, cost)) {
-      if (await save(true)) setPayment({ balance: fresh.data.balance, required: cost });
+      if (await save(true, { scenes, title, storySettings })) setPayment({ balance: fresh.data.balance, required: cost });
       return;
     }
-    const pid = await save(true);
+    const pid = await save(true, { scenes, title, storySettings });
     if (!pid) return;
     let videoId: string | null = null;
     try {
@@ -190,7 +194,7 @@ export default function CharacterCreate() {
       const motion = motionForScenes(scenes);
       const { data: video, error } = await supabase.from("videos").insert({
         user_id: user.id, title: title.trim() || "My character video", kind: "character", topic: scenes.map((s) => s.description).filter(Boolean).join(" ").slice(0, 500) || title,
-        style: "Character Studio", voice, ...storyAudioSettings(storySettings, cast?.list ?? [], voice, fresh.data.tier !== "free"), aspect_ratio: aspect, motion_enabled: motion.enabled, motion_type: motion.type,
+        style: "Character Studio", voice, ...storyAudioSettings(storySettings, list, voice, fresh.data.tier !== "free"), aspect_ratio: aspect, motion_enabled: motion.enabled, motion_type: motion.type,
         target_seconds: scenes.reduce((n, s) => n + s.seconds, 0),
       }).select("id").single();
       if (error || !video) throw new Error("Couldn't create the video.");
@@ -198,11 +202,11 @@ export default function CharacterCreate() {
       const rows = [];
       for (const [i, s] of scenes.entries()) {
         setProgress(`Placing your characters (${i + 1} of ${scenes.length})…`);
-        const blob = await compositeScene(s, cast?.list ?? [], urls, aspect);
+        const blob = await compositeScene(s, list, urls, aspect);
         const path = `${user.id}/${video.id}/${i}-character-${Date.now()}.png`;
         const up = await supabase.storage.from("video-assets").upload(path, blob, { contentType: "image/png" });
         if (up.error) throw new Error("Couldn't save a scene image.");
-        rows.push({ user_id: user.id, video_id: video.id, position: i, heading: `Scene ${i + 1}`, narration: s.narration.trim(), visual_prompt: scenePrompt(s, cast?.list ?? []), image_path: path });
+        rows.push({ user_id: user.id, video_id: video.id, position: i, heading: `Scene ${i + 1}`, narration: s.narration.trim(), visual_prompt: scenePrompt(s, list), image_path: path });
       }
       const { data: made, error: se } = await supabase.from("video_scenes").insert(rows).select("id, position").order("position");
       if (se || !made) throw new Error("Couldn't save the scenes.");
@@ -319,7 +323,7 @@ export default function CharacterCreate() {
           <div className="rounded-md border border-border p-3 text-sm"><div className="flex justify-between font-semibold"><span>Estimated cost</span><span>{cost} credits</span></div>
             <p className="mt-1 text-xs text-muted-foreground">Voiceovers 2 credits per scene with narration{mode === "ai" ? ", plus 25 credits per animated scene" : ""}. Editing and previews are free.</p></div>
           <Button variant="outline" className="w-full" disabled={saving || !!progress || storyBusy} onClick={() => save()}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}Save project</Button>
-          <Button size="lg" className="w-full" disabled={!!progress || storyBusy || aiBgBusy} onClick={generate}>{progress ? <Loader2 className="h-4 w-4 animate-spin" /> : mode === "ai" ? <Sparkles className="h-4 w-4" /> : <Wand2 className="h-4 w-4" />}Generate Video</Button>
+          <Button size="lg" className="w-full" disabled={!!progress || storyBusy || aiBgBusy} onClick={() => generate()}>{progress ? <Loader2 className="h-4 w-4 animate-spin" /> : mode === "ai" ? <Sparkles className="h-4 w-4" /> : <Wand2 className="h-4 w-4" />}Generate Video</Button>
           {progress && <p role="status" className="text-sm text-muted-foreground">{progress}</p>}
         </aside>
       </fieldset>
