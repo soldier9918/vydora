@@ -70,6 +70,18 @@ describe("full Character Studio stories", () => {
     expect(scenes[0].id).not.toBe(scenes[1].id);
     expect(scenes.map((s) => s.seconds)).toEqual([10, 10]);
   });
+  it("keeps the full AI story in separate scene fields and saves edits independently", () => {
+    const scenes = storyScenes(parseFullStoryResult(result(), request()), cast);
+    expect(scenes.map((s) => s.narration)).toEqual([
+      'Zeb: "Hey Froggy!"\nFroggy: "How is it going Cap!"',
+      'Froggy: "What a lovely day!"',
+    ]);
+    expect(scenes.map((s) => s.description)).toEqual(["A sunny garden", "A quiet pond"]);
+    const edited = scenes.map((s, i) => i === 0 ? { ...s, narration: 'Zeb: "Look over there!"' } : s);
+    const saved = JSON.parse(JSON.stringify(saveStudioScenes(edited, DEFAULT_STORY_SETTINGS)));
+    expect(saved[0].narration).toBe('Zeb: "Look over there!"');
+    expect(saved[1].narration).toBe('Froggy: "What a lovely day!"');
+  });
   it("preserves story settings in the saved project JSON", () => {
     const settings = { ...DEFAULT_STORY_SETTINGS, sceneCount: 2, totalSeconds: 20, musicMood: "piano" };
     const saved = JSON.parse(JSON.stringify(saveStudioScenes([newScene(0), newScene(1)], settings)));

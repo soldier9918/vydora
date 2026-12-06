@@ -163,6 +163,7 @@ export default function CharacterCreate() {
     try {
       const result = parseFullStoryResult(await generateCharacterFullStory(input), input);
       setScenes(storyScenes(result, selected, scenes));
+      setSelScene(0);
       setTitle(result.title);
       setStorySettings((settings) => ({ ...settings, idea: result.idea }));
       void refreshAccount();
@@ -287,7 +288,9 @@ export default function CharacterCreate() {
       const result = parseFullStoryResult(await generateCharacterFullStory(input), input);
       const made = storyScenes(result, list, []);
       if (plan.backgroundPath) made.forEach((sc, i) => { made[i] = { ...sc, background: { kind: "image", path: plan.backgroundPath! } }; });
-      else for (const [i, sc] of made.entries()) {
+      // Show the story in the shared editor as soon as it is written, even while artwork is being made.
+      setScenes([...made]); setSelScene(0); setTitle(result.title); setStorySettings({ ...settings, idea: result.idea });
+      if (!plan.backgroundPath) for (const [i, sc] of made.entries()) {
         setProgress(`Painting background ${i + 1} of ${made.length}…`);
         try { const { path } = await generateCharacterBackground(plan.backgroundPrompt ? `${plan.backgroundPrompt}. This scene: ${sc.description}` : sc.description, aspect); made[i] = { ...sc, background: { kind: "image", path } }; }
         catch (e) { toast.error(`Scene ${i + 1}: ${(e as Error).message || "Background failed"}. A plain colour is used instead.`); }
@@ -308,7 +311,9 @@ export default function CharacterCreate() {
       <Link to="/character-studio" className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary"><ArrowLeft className="h-4 w-4" />Character Studio</Link>
       <h1 className="mb-6 font-display text-3xl font-bold">Create a character video</h1>
       {noCast && <div className="mb-6 rounded-lg border border-primary/40 bg-primary/5 p-4 text-sm">You have no characters yet. <Link className="font-semibold text-primary underline" to="/character-studio/library?new=upload">Upload a character</Link> to add it to your scenes.</div>}
-      {madeVideoId && <div id="character-video" className="mb-6 scroll-mt-40"><CharacterVideoPanel videoId={madeVideoId} /></div>}
+      {madeVideoId && <div id="character-video" className="mb-6 scroll-mt-40"><CharacterVideoPanel videoId={madeVideoId} />
+        <Button variant="outline" className="mt-3" onClick={() => document.getElementById("character-scenes")?.scrollIntoView({ behavior: "smooth", block: "start" })}>Edit story scenes</Button>
+      </div>}
       <Accordion type="single" collapsible defaultValue="auto" className="space-y-4">
         <AccordionItem value="auto" className="rounded-lg border border-primary/40 bg-card px-4">
           <AccordionTrigger className="text-left hover:no-underline"><span><span className="flex items-center gap-2 font-display text-xl font-semibold"><Sparkles className="h-5 w-5 text-primary" />1. Generate full story and video with AI</span>
@@ -322,7 +327,16 @@ export default function CharacterCreate() {
           <AccordionTrigger className="text-left hover:no-underline"><span><span className="flex items-center gap-2 font-display text-xl font-semibold"><Wand2 className="h-5 w-5 text-primary" />2. Everything you choose</span>
             <span className="mt-1 block text-sm font-normal text-muted-foreground">Build each scene yourself: backgrounds, characters, positions, dialogue and voices.</span></span></AccordionTrigger>
           <AccordionContent className="pt-2">
-      <fieldset disabled={storyBusy || !!progress} className="grid min-w-0 gap-6">
+            <StoryAiPanel settings={storySettings} onChange={setStorySettings} cast={cast?.list ?? []} urls={urls} voice={voice} onVoice={setVoice} maxScenes={maxSceneCount} pro={account?.tier !== "free" && !!account} busy={storyBusy || aiBgBusy || autoBusy || !!progress} onGenerate={writeStory} />
+            <Button variant="outline" className="mt-4" onClick={() => document.getElementById("character-scenes")?.scrollIntoView({ behavior: "smooth", block: "start" })}>Edit story scenes</Button>
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
+      <section id="character-scenes" aria-label="Your story scenes" className="mt-6 scroll-mt-40 rounded-lg border border-border bg-card p-4 md:p-6">
+        <h2 className="font-display text-2xl font-semibold">Your story scenes</h2>
+        <p className="mb-5 mt-2 text-sm text-muted-foreground">AI-written stories appear here too. Select a scene to edit its story, dialogue, actions and background separately.</p>
+        {madeVideoId && <p className="mb-5 rounded-md border border-tools-sky/30 bg-tools-sky/5 p-3 text-sm">Editing and saving your story is free. Your current video stays unchanged until you choose Generate Video again; new voiceovers and AI animation cost credits.</p>}
+      <fieldset disabled={storyBusy || autoBusy || !!progress} className="grid min-w-0 gap-6">
         <div className="space-y-4">
           {(() => { const cur = Math.min(selScene, scenes.length - 1);
             const pic = (s: StoryScene) => ({ style: s.background.kind === "colour" ? { background: s.background.value } : { backgroundImage: `url(${urls[s.background.path]})`, backgroundSize: "cover", backgroundPosition: "center" } });
@@ -376,7 +390,7 @@ export default function CharacterCreate() {
                 <div><Label htmlFor={`desc-${s.id}`}>Scene description</Label><Textarea id={`desc-${s.id}`} maxLength={600} value={s.description} onChange={(e) => update(i, { description: e.target.value })} placeholder="A sunny garden in the morning" /></div>
                 <div><Label htmlFor={`act-${s.id}`}>Character action</Label><Input id={`act-${s.id}`} maxLength={300} value={s.action} onChange={(e) => update(i, { action: e.target.value })} placeholder="The fox waves while the rabbit walks towards him" />
                   {mode === "exact" && <p className="mt-1 text-xs text-muted-foreground">Exact mode keeps the artwork still and moves the camera. Choose AI animation for actions like walking or waving.</p>}</div>
-                <div><Label htmlFor={`nar-${s.id}`}>Narration or dialogue</Label><Textarea id={`nar-${s.id}`} maxLength={1000} value={s.narration} onChange={(e) => update(i, { narration: e.target.value })} placeholder={'One sunny morning, the two friends went exploring.\nZeb: "Look over there!"'} />
+                <div><Label htmlFor={`nar-${s.id}`}>Narration or dialogue</Label><Textarea id={`nar-${s.id}`} rows={8} maxLength={1000} value={s.narration} onChange={(e) => update(i, { narration: e.target.value })} placeholder={'One sunny morning, the two friends went exploring.\nZeb: "Look over there!"'} />
                   {(() => { const here = s.characters.map((p) => cast?.list.find((c) => c.id === p.characterId)).filter(Boolean) as typeof cast.list;
                     return here.length ? <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><span>Add a line:</span>
                       {here.map((c) => <Button key={c.id} type="button" size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => update(i, { narration: addDialogueLine(s.narration, c.name) })}>
@@ -392,7 +406,6 @@ export default function CharacterCreate() {
           </section>)}
           <Button variant="outline" className="w-full" disabled={scenes.length >= maxSceneCount} onClick={() => { setScenes((l) => [...l, newScene(l.length)]); setSelScene(scenes.length); }}><Plus className="h-4 w-4" />Add scene</Button>
           <input ref={bgInput} type="file" accept={IMAGE_TYPES.join(",")} className="hidden" aria-label="Upload background image" onChange={(e) => uploadBackground(e.target.files?.[0])} />
-          <StoryAiPanel settings={storySettings} onChange={setStorySettings} cast={cast?.list ?? []} urls={urls} voice={voice} onVoice={setVoice} maxScenes={maxSceneCount} pro={account?.tier !== "free" && !!account} busy={storyBusy || aiBgBusy} onGenerate={writeStory} />
           <StoryScript title={title} scenes={scenes} />
         </div>
         <aside className="grid h-fit gap-4 border-t border-border pt-6 md:grid-cols-2">
@@ -413,9 +426,7 @@ export default function CharacterCreate() {
           {progress && <p role="status" className="text-sm text-muted-foreground">{progress}</p>}
         </aside>
       </fieldset>
-          </AccordionContent>
-        </AccordionItem>
-      </Accordion>
+      </section>
       {payment && <CreatePaymentModal balance={payment.balance} required={payment.required} returnPath="/character-studio/create" onClose={() => setPayment(null)} saveDraft={async () => !!(await save(true))} />}
     </main>
     <AlertDialog open={!!rewriteAsk} onOpenChange={(open) => { if (!open) answerRewrite(false); }}>
