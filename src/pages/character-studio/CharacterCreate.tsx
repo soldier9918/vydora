@@ -12,6 +12,7 @@ import { DEFAULT_STORY_SETTINGS, saveStudioScenes, storyScenes, storyBackgrounds
 import { parseFullStoryInput, parseFullStoryResult } from "../../../supabase/functions/_shared/characterStory";
 import { MAX_SCENES_BY_TIER, voiceAllowed } from "@/lib/tiers";
 import { Button } from "@/components/ui/button";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -38,6 +39,9 @@ export default function CharacterCreate() {
   const { data: account, refetch: refreshAccount } = useAccount();
   const [projectId, setProjectId] = useState<string | null>(null);
   const [title, setTitle] = useState("My character video");
+  const [rewriteAsk, setRewriteAsk] = useState<((ok: boolean) => void) | null>(null);
+  const askRewrite = () => new Promise<boolean>((resolve) => setRewriteAsk(() => resolve));
+  const answerRewrite = (ok: boolean) => { rewriteAsk?.(ok); setRewriteAsk(null); };
   const [mode, setMode] = useState<CharacterMode>("exact");
   const [aspect, setAspect] = useState<"16:9" | "9:16">("16:9");
   const [voice, setVoice] = useState("Kore");
@@ -147,7 +151,7 @@ export default function CharacterCreate() {
       input = parseFullStoryInput({ fullStory: true, idea: storySettings.idea.trim(), cast: selected.map((c) => ({ name: c.name, about: [c.description, c.traits].filter(Boolean).join(". ").slice(0, 200) })), sceneCount: storySettings.sceneCount, totalSeconds: storySettings.totalSeconds, speakingMode: storySettings.speakingMode, backgroundPaths: backgrounds.map((bg) => bg.kind === "image" ? bg.path : null) });
       if (input.sceneCount > maxSceneCount) throw new Error(`Choose up to ${maxSceneCount} scenes for your account.`);
     } catch (e) { toast.error((e as Error).message); return; }
-    if (scenes.some((s) => s.narration.trim() || s.description.trim() || s.characters.length) && !window.confirm("This rewrites your scenes and narration with a new AI story. Your existing backgrounds will be kept and used as the story's setting. Continue?")) return;
+    if (scenes.some((s) => s.narration.trim() || s.description.trim() || s.characters.length) && !(await askRewrite())) return;
     setStoryBusy(true);
     try {
       const result = parseFullStoryResult(await generateCharacterFullStory(input), input);
@@ -316,5 +320,22 @@ export default function CharacterCreate() {
         </aside>
       </fieldset>
       {payment && <CreatePaymentModal balance={payment.balance} required={payment.required} returnPath="/character-studio/create" onClose={() => setPayment(null)} saveDraft={async () => !!(await save(true))} />}
-    </main><SiteFooter /></div>;
+    </main>
+    <AlertDialog open={!!rewriteAsk} onOpenChange={(open) => { if (!open) answerRewrite(false); }}>
+      <AlertDialogContent className="max-w-md border-primary/30">
+        <AlertDialogHeader>
+          <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-full bg-primary/15 text-primary"><Sparkles className="h-5 w-5" /></div>
+          <AlertDialogTitle className="font-display text-xl">Write a new AI story?</AlertDialogTitle>
+          <AlertDialogDescription className="space-y-2 text-sm">
+            <span className="block">Your scenes and narration will be rewritten with a brand new story.</span>
+            <span className="block rounded-md border border-border bg-muted/50 px-3 py-2 text-foreground">Your backgrounds stay as they are, and the story is written to fit them.</span>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel onClick={() => answerRewrite(false)}>Keep my story</AlertDialogCancel>
+          <AlertDialogAction onClick={() => answerRewrite(true)}><Wand2 className="mr-2 h-4 w-4" />Write new story</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    <SiteFooter /></div>;
 }
