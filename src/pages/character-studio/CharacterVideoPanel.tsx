@@ -93,6 +93,8 @@ export default function CharacterVideoPanel({ videoId }: { videoId: string }) {
     <div className={`relative overflow-hidden rounded-md bg-black ${tall ? "mx-auto aspect-[9/16] max-w-sm" : "aspect-video"}`}>
       {scene?.clip_path ? <video key={scene.id} src={data.urls[scene.clip_path]} autoPlay={playing} muted loop className="h-full w-full object-contain" />
         : scene?.image_path ? <img src={data.urls[scene.image_path]} alt={`Scene ${idx + 1}`} className="h-full w-full object-contain" /> : null}
+      {!playing && pct === null && <button type="button" onClick={() => setPlaying(true)} aria-label="Play video" className="absolute inset-0 flex items-center justify-center bg-black/30 transition-colors hover:bg-black/40"><span className="flex h-20 w-20 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg"><Play className="ml-1 h-10 w-10 fill-current" /></span></button>}
+      {playing && <button type="button" onClick={() => setPlaying(false)} aria-label="Pause video" className="absolute inset-0" />}
       {playing && turn && <p className="absolute inset-x-4 bottom-4 text-center text-base font-semibold [text-shadow:0_2px_6px_rgba(0,0,0,0.9)]" style={{ color: speakerColour(turn.speaker, speakers) }}>{turn.text}</p>}
     </div>
     <div className="mt-2 flex flex-wrap gap-1">{data.scenes.map((s, i) => <button key={s.id} type="button" onClick={() => setIdx(i)} className={`rounded px-2 py-0.5 text-xs ${i === idx ? "bg-primary text-primary-foreground" : "bg-muted"}`}>Scene {i + 1}</button>)}</div>

@@ -236,7 +236,7 @@ export default function CharacterCreate() {
       toast.success("Your character video is ready to play and download.");
       setMadeVideoId(video.id);
       void qc.invalidateQueries({ queryKey: ["character-video", video.id] });
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      setTimeout(() => document.getElementById("character-video")?.scrollIntoView({ behavior: "smooth", block: "start" }), 300);
     } catch (e) {
       toast.error((e as Error).message || "Something went wrong.");
       if (videoId) toast.info("Anything already made is saved in My videos.");
@@ -305,7 +305,7 @@ export default function CharacterCreate() {
       <Link to="/character-studio" className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary"><ArrowLeft className="h-4 w-4" />Character Studio</Link>
       <h1 className="mb-6 font-display text-3xl font-bold">Create a character video</h1>
       {noCast && <div className="mb-6 rounded-lg border border-primary/40 bg-primary/5 p-4 text-sm">You have no characters yet. <Link className="font-semibold text-primary underline" to="/character-studio/library?new=upload">Upload a character</Link> to add it to your scenes.</div>}
-      {madeVideoId && <div className="mb-6"><CharacterVideoPanel videoId={madeVideoId} /></div>}
+      {madeVideoId && <div id="character-video" className="mb-6 scroll-mt-40"><CharacterVideoPanel videoId={madeVideoId} /></div>}
       <Accordion type="single" collapsible defaultValue="auto" className="space-y-4">
         <AccordionItem value="auto" className="rounded-lg border border-primary/40 bg-card px-4">
           <AccordionTrigger className="text-left hover:no-underline"><span><span className="flex items-center gap-2 font-display text-xl font-semibold"><Sparkles className="h-5 w-5 text-primary" />1. Generate full story and video with AI</span>
