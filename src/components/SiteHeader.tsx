@@ -118,6 +118,7 @@ export default function SiteHeader() {
               <Button variant="ghost" asChild className={`${navBtn} ${on("/ads")}`}><Link to="/ads" aria-current={on("/ads") ? "page" : undefined}>Product Ads</Link></Button>
               <Button variant="ghost" asChild className={`${navBtn} ${studiosActive ? "text-primary" : ""}`}><Link to="/all" aria-current={studiosActive ? "page" : undefined}>All tools</Link></Button>
               <Button variant="ghost" asChild className={`${navBtn} ${on("/dashboard")}`}><Link to="/dashboard" aria-current={on("/dashboard") ? "page" : undefined}>My videos</Link></Button>
+              <Button variant="ghost" asChild className={`${navBtn} ${on("/character-studio/library")}`}><Link to="/character-studio/library" aria-current={on("/character-studio/library") ? "page" : undefined}>My characters</Link></Button>
               <NavDropdown label="Pricing" active={pricingActive} items={PRICING_ITEMS} />
               <div className={`${balancePill} pr-1 ${low ? "border-primary/60 text-primary" : ""}`}>
                 <Link to="/billing" aria-label="Credit balance" title={acct && !acct.isAdmin && acct.balance === 0 ? "Top up from £5 to start creating" : undefined} className="inline-flex items-center gap-1.5 hover:opacity-80">
@@ -177,6 +178,7 @@ export default function SiteHeader() {
                 <Link to="/ads" onClick={close} className={`${mobileLink} ${on("/ads")}`}>Product Ads</Link>
                 <Link to="/all" onClick={close} className={`${mobileLink} ${studiosActive ? "text-primary" : ""}`}>All tools</Link>
                 <Link to="/dashboard" onClick={close} className={`${mobileLink} ${on("/dashboard")}`}>My videos</Link>
+                <Link to="/character-studio/library" onClick={close} className={`${mobileLink} ${on("/character-studio/library")}`}>My characters</Link>
                 <MobileGroup label="Pricing &amp; Billing">
                   <Link to="/pricing" onClick={close} className={`${mobileLink} ${on("/pricing")}`}>Pricing &amp; costs</Link>
                   <Link to="/billing" onClick={close} className={`${mobileLink} ${on("/billing")}`}>Plans &amp; Billing</Link>

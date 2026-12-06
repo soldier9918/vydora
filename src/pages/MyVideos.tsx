@@ -132,6 +132,7 @@ export default function MyVideos() {
           <div>
             <h1 className="text-4xl font-extrabold">My videos</h1>
             <p className="mt-2 text-muted-foreground">Everything you have made with Vydora. Open one to edit, export or remix it.</p>
+            <p className="mt-2 text-sm"><Link to="/character-studio/library" className="font-semibold text-primary hover:underline">My characters →</Link></p>
           </div>
           <div className="flex shrink-0 gap-2">
             <Button asChild variant="outline"><Link to="/ambient-studio">Ambient Sound Studio</Link></Button>

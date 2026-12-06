@@ -1,6 +1,6 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { CreditCard, Film, Gift, LogOut, Shield, UserRound, Users } from "lucide-react";
+import { CreditCard, Film, Gift, LogOut, Shield, UserRound, UserSquare, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useAccount } from "@/lib/account";
@@ -68,6 +68,7 @@ export default function ProfileMenu({ onSignOut }: { onSignOut: () => void }) {
           </DropdownMenuItem>
         )) : <p className="px-2 pb-1 text-xs text-muted-foreground">No videos yet</p>}
         <DropdownMenuItem asChild><Link to="/dashboard" className="cursor-pointer text-xs text-primary">See all my videos →</Link></DropdownMenuItem>
+        <DropdownMenuItem asChild><Link to="/character-studio/library" className="cursor-pointer"><UserSquare className="mr-2 h-4 w-4" />My characters</Link></DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={goInvite} className="cursor-pointer">
           <Gift className="mr-2 h-4 w-4" />Invite friends
