@@ -108,8 +108,11 @@ export async function renderVideo(scenes, v, opts) {
     const assArg = ass.replace(/\\/g, "/").replace(/:/g, "\\:");
     const motion = motionFor(v.motion_type ?? "zoom-in", i);
     if (s.clip) {
-      const vf = `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},fps=${FPS},subtitles='${assArg}'`;
-      await run("ffmpeg", ["-y", "-stream_loop", "-1", "-i", s.clip, "-t", len.toFixed(3), "-vf", vf, "-an", ...x264, seg]);
+      // Stretch the clip over the scene once (like the browser export) instead of looping it.
+      const clipSecs = await probeSecs(s.clip).catch(() => 0);
+      const stretch = clipSecs > 0 && clipSecs < len ? Math.min(4, len / clipSecs) : 1;
+      const vf = `setpts=${stretch.toFixed(4)}*PTS,scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},fps=${FPS},tpad=stop_mode=clone:stop_duration=${len.toFixed(3)},subtitles='${assArg}'`;
+      await run("ffmpeg", ["-y", "-i", s.clip, "-t", len.toFixed(3), "-vf", vf, "-an", ...x264, seg]);
     } else if (v.motion_enabled !== false && isHorror(motion)) {
       await horrorSegment(s.image, motion, len, W, H, assArg, workDir, i, seg);
     } else {
