@@ -44,7 +44,7 @@ export default function AutoStoryPanel({ library, urls, narrator, pro, maxScenes
   const [idea, setIdea] = useState("");
   const [sceneCount, setSceneCount] = useState(Math.min(4, maxScenes));
   const [totalSeconds, setTotalSeconds] = useState(28);
-  const [musicMood, setMusicMood] = useState("happy");
+  const [musicMood, setMusicMood] = useState("upbeat");
   const [musicVolume] = useState(30);
   const taken = (except: string) => [...mine.filter((m) => m.id !== except).map((m) => m.voice), ...ai.filter((a) => a.key !== except).map((a) => a.voice)];
   const toggleMine = (c: Character) => setMine((l) => l.some((m) => m.id === c.id) ? l.filter((m) => m.id !== c.id)

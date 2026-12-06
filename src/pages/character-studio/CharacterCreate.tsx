@@ -9,6 +9,10 @@ import CreatePaymentModal from "@/components/CreatePaymentModal";
 import StoryAiPanel from "./StoryAiPanel";
 import StoryScript from "./StoryScript";
 import CharacterVideoPanel from "./CharacterVideoPanel";
+import AutoStoryPanel, { type AutoPlan } from "./AutoStoryPanel";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { autoRunCost } from "@/lib/characterAuto";
+import { cutOutCharacter } from "@/lib/characterCutout";
 import { DEFAULT_STORY_SETTINGS, saveStudioScenes, storyScenes, storyBackgrounds, storyAudioSettings, defaultStoryCast, type SavedStoryScene, type StudioStorySettings } from "@/lib/characterStory";
 import { parseFullStoryInput, parseFullStoryResult } from "../../../supabase/functions/_shared/characterStory";
 import { MAX_SCENES_BY_TIER, voiceAllowed } from "@/lib/tiers";
@@ -23,7 +27,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useAccount } from "@/lib/account";
 import { useCharacters } from "@/lib/useCharacters";
 import { canStartCreateGeneration } from "@/lib/createPayment";
-import { VOICES, animateScene, generateCharacterBackground, generateCharacterFullStory, generateSceneAsset, signedUrls } from "@/lib/videoApi";
+import { VOICES, animateScene, generateCharacterBackground, generateCharacterFullStory, generateSceneAsset, makeAiCharacter, signedUrls } from "@/lib/videoApi";
 import {
   BACKDROPS, CAMERAS, IMAGE_TYPES, MAX_IMAGE_BYTES, MAX_SCENES, characterVideoCost, compositeScene, motionForScenes, moveScene, newScene,
   addDialogueLine, rememberProject, rememberedProject, scenePrompt, type Character, type CharacterMode, type StoryScene,
@@ -238,6 +242,60 @@ export default function CharacterCreate() {
     } finally { setProgress(null); }
   };
 
+  // Option 1: AI makes any new characters, writes the story, paints every background, then makes the video.
+  const [autoBusy, setAutoBusy] = useState(false);
+  const autoMake = async (plan: AutoPlan) => {
+    if (!user || autoBusy || progress || storyBusy) return;
+    const fresh = await refreshAccount();
+    if (fresh.isError || !fresh.data) return toast.error("Couldn't check your credits. Please try again.");
+    const need = autoRunCost({ aiCharacters: plan.source === "ai" ? plan.ai.length : 0, scenes: plan.sceneCount, animate: mode === "ai" });
+    if (fresh.data.balance < need || !canStartCreateGeneration(fresh.data, need)) return setPayment({ balance: fresh.data.balance, required: need });
+    setAutoBusy(true);
+    try {
+      const library = cast?.list ?? [];
+      const list: Character[] = []; const voices: Record<string, string> = {}; const genders: Record<string, string> = {};
+      let allUrls: Record<string, string> = { ...urls };
+      if (plan.source === "mine") {
+        for (const m of plan.mine) { const c = library.find((x) => x.id === m.id); if (c) { list.push(c); voices[c.id] = m.voice; genders[c.id] = m.gender; } }
+      } else {
+        for (const [i, a] of plan.ai.entries()) {
+          setProgress(`Creating ${a.name} (${i + 1} of ${plan.ai.length})…`);
+          const { path: raw } = await makeAiCharacter(a.gender, a.look);
+          const signed = await signedUrls([raw]);
+          const blob = await (await fetch(signed[raw])).blob();
+          const cut = await cutOutCharacter(new File([blob], "character.png", { type: blob.type || "image/png" }));
+          const id = crypto.randomUUID();
+          const path = `${user.id}/characters/${id}/${Date.now()}-0.png`;
+          const up = await supabase.storage.from("video-assets").upload(path, cut, { contentType: cut.type || "image/png" });
+          if (up.error) throw new Error(`Couldn't save ${a.name}.`);
+          const c: Character = { id, name: a.name.slice(0, 60), description: a.look || `A ${a.gender === "other" ? "" : a.gender + " "}cartoon character`, traits: "", images: [{ path, view: "Front" }], voice: a.voice };
+          const { error } = await supabase.from("characters").insert({ id, user_id: user.id, name: c.name, description: c.description, traits: "", images: c.images as never, voice: a.voice });
+          if (error) throw new Error(`Couldn't save ${a.name}.`);
+          list.push(c); voices[id] = a.voice; genders[id] = a.gender;
+          allUrls = { ...allUrls, ...(await signedUrls([path])) };
+        }
+        void qc.invalidateQueries({ queryKey: ["characters"] });
+      }
+      if (!list.length) throw new Error("Choose at least one character.");
+      setProgress("Writing your story…");
+      const settings: StudioStorySettings = { ...storySettings, idea: plan.idea, sceneCount: plan.sceneCount, totalSeconds: plan.totalSeconds, speakingMode: "characters", characterIds: list.map((c) => c.id), characterVoices: voices, musicMood: plan.musicMood, musicVolume: plan.musicVolume };
+      const input = parseFullStoryInput({ fullStory: true, idea: plan.idea, cast: list.map((c) => ({ name: c.name, about: [genders[c.id] !== "other" ? genders[c.id] : "", c.description, c.traits].filter(Boolean).join(". ").slice(0, 200) })), sceneCount: plan.sceneCount, totalSeconds: plan.totalSeconds, speakingMode: "characters" });
+      const result = parseFullStoryResult(await generateCharacterFullStory(input), input);
+      const made = storyScenes(result, list, []);
+      for (const [i, sc] of made.entries()) {
+        setProgress(`Painting background ${i + 1} of ${made.length}…`);
+        try { const { path } = await generateCharacterBackground(sc.description, aspect); made[i] = { ...sc, background: { kind: "image", path } }; }
+        catch (e) { toast.error(`Scene ${i + 1}: ${(e as Error).message || "Background failed"}. A plain colour is used instead.`); }
+      }
+      const bgPaths = made.flatMap((sc) => sc.background.kind === "image" ? [sc.background.path] : []);
+      const bgSigned = bgPaths.length ? await signedUrls(bgPaths) : {};
+      setBgUrls((u) => ({ ...u, ...bgSigned })); allUrls = { ...allUrls, ...bgSigned };
+      setScenes(made); setTitle(result.title); setStorySettings({ ...settings, idea: result.idea });
+      await generate({ scenes: made, title: result.title, list, urls: allUrls, storySettings: { ...settings, idea: result.idea } });
+    } catch (e) { toast.error((e as Error).message || "Something went wrong."); setProgress(null); }
+    finally { setAutoBusy(false); void refreshAccount(); }
+  };
+
   const noCast = cast && !cast.list.length;
 
   return <div className="flex min-h-screen flex-col bg-background"><SiteHeader />
@@ -246,6 +304,19 @@ export default function CharacterCreate() {
       <h1 className="mb-6 font-display text-3xl font-bold">Create a character video</h1>
       {noCast && <div className="mb-6 rounded-lg border border-primary/40 bg-primary/5 p-4 text-sm">You have no characters yet. <Link className="font-semibold text-primary underline" to="/character-studio/library?new=upload">Upload a character</Link> to add it to your scenes.</div>}
       {madeVideoId && <div className="mb-6"><CharacterVideoPanel videoId={madeVideoId} /></div>}
+      <Accordion type="single" collapsible defaultValue="auto" className="space-y-4">
+        <AccordionItem value="auto" className="rounded-lg border border-primary/40 bg-card px-4">
+          <AccordionTrigger className="text-left hover:no-underline"><span><span className="flex items-center gap-2 font-display text-xl font-semibold"><Sparkles className="h-5 w-5 text-primary" />1. Generate full story and video with AI</span>
+            <span className="mt-1 block text-sm font-normal text-muted-foreground">Use your own characters or let AI create them. AI writes the story, draws the backgrounds and makes the video.</span></span></AccordionTrigger>
+          <AccordionContent className="pt-2">
+            <AutoStoryPanel library={cast?.list ?? []} urls={urls} narrator={voice} pro={account?.tier !== "free" && !!account} maxScenes={maxSceneCount} busy={autoBusy || !!progress || storyBusy}
+              progress={autoBusy ? progress : null} aspect={aspect} onAspect={setAspect} mode={mode} onMode={setMode} onStart={autoMake} />
+          </AccordionContent>
+        </AccordionItem>
+        <AccordionItem value="manual" className="rounded-lg border border-border bg-card px-4">
+          <AccordionTrigger className="text-left hover:no-underline"><span><span className="flex items-center gap-2 font-display text-xl font-semibold"><Wand2 className="h-5 w-5 text-primary" />2. Everything you choose</span>
+            <span className="mt-1 block text-sm font-normal text-muted-foreground">Build each scene yourself: backgrounds, characters, positions, dialogue and voices.</span></span></AccordionTrigger>
+          <AccordionContent className="pt-2">
       <fieldset disabled={storyBusy || !!progress} className="grid min-w-0 gap-6">
         <div className="space-y-4">
           {scenes.map((s, i) => <section key={s.id} aria-label={`Scene ${i + 1}`} className="rounded-lg border border-border bg-card p-4">
@@ -327,6 +398,9 @@ export default function CharacterCreate() {
           {progress && <p role="status" className="text-sm text-muted-foreground">{progress}</p>}
         </aside>
       </fieldset>
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
       {payment && <CreatePaymentModal balance={payment.balance} required={payment.required} returnPath="/character-studio/create" onClose={() => setPayment(null)} saveDraft={async () => !!(await save(true))} />}
     </main>
     <AlertDialog open={!!rewriteAsk} onOpenChange={(open) => { if (!open) answerRewrite(false); }}>
