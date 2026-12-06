@@ -44,6 +44,21 @@ export default function CharacterVideoPanel({ videoId }: { videoId: string }) {
     const t0 = Date.now(); const iv = setInterval(() => setFrac(Math.min(1, (Date.now() - t0) / 4000)), 100); const t = setTimeout(next, 4000); return () => { clearTimeout(t); clearInterval(iv); };
   }, [playing, idx, scene, data]);
 
+  const clipRef = useRef<HTMLVideoElement>(null);
+  // Stretch the clip over the voiceover (plays once, slowed), and start/stop it with Play.
+  const fitClip = () => {
+    const v = clipRef.current, d = audio.current?.duration;
+    if (v && v.duration && d && isFinite(d)) v.playbackRate = Math.max(0.25, Math.min(1, v.duration / d));
+  };
+  useEffect(() => {
+    const v = clipRef.current, a = audio.current;
+    if (!v) return;
+    if (!playing) { v.pause(); return; }
+    fitClip(); void v.play().catch(() => {});
+    if (a) a.addEventListener("loadedmetadata", fitClip);
+    return () => { a?.removeEventListener("loadedmetadata", fitClip); };
+  }, [playing, idx, data]);
+
   const download = async () => {
     if (!data || pct !== null) return;
     const name = (data.video?.title ?? "video").replace(/[^\w\s-]/g, "").trim() || "video";
@@ -91,7 +106,7 @@ export default function CharacterVideoPanel({ videoId }: { videoId: string }) {
       </div>
     </div>
     <div className={`relative overflow-hidden rounded-md bg-black ${tall ? "mx-auto aspect-[9/16] max-w-sm" : "aspect-video"}`}>
-      {scene?.clip_path ? <video key={scene.id} src={data.urls[scene.clip_path]} autoPlay={playing} muted onLoadedMetadata={(e) => { const v = e.currentTarget; const d = audio.current?.duration; if (v.duration && d && isFinite(d)) v.playbackRate = Math.max(0.25, Math.min(1, v.duration / d)); }} className="h-full w-full object-contain" />
+      {scene?.clip_path ? <video key={scene.id} ref={clipRef} src={data.urls[scene.clip_path]} muted playsInline onLoadedMetadata={fitClip} onEnded={(e) => { if (playing) { e.currentTarget.currentTime = 0; void e.currentTarget.play(); } }} className="h-full w-full object-contain" />
         : scene?.image_path ? <img src={data.urls[scene.image_path]} alt={`Scene ${idx + 1}`} className="h-full w-full object-contain transition-transform duration-500 ease-linear" style={{ transform: playing ? `scale(${1 + 0.12 * frac}) translateX(${(idx % 2 ? -1 : 1) * 2 * frac}%)` : undefined }} /> : null}
       {!playing && pct === null && <button type="button" onClick={() => setPlaying(true)} aria-label="Play video" className="absolute inset-0 flex items-center justify-center bg-black/30 transition-colors hover:bg-black/40"><span className="flex h-20 w-20 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg"><Play className="ml-1 h-10 w-10 fill-current" /></span></button>}
       {playing && <button type="button" onClick={() => setPlaying(false)} aria-label="Pause video" className="absolute inset-0" />}
