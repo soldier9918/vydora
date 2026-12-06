@@ -46,7 +46,9 @@ Deno.serve(async (req) => {
       const aspect = ["9:16", "4:5"].includes(ratio) ? "9:16" : "16:9";
       const prompt = `<FIRST_FRAME> Bring this still image to life in a single continuous shot, no scene cuts. ` +
         `Animate the subject naturally and add living environmental motion that fits the scene (for example water currents, drifting particles, swaying plants, moving clouds, flickering light). ` +
-        `Scene context: ${scene.visual_prompt}. Gentle slow camera push-in. The motion must keep evolving for the full ${clipSecs} seconds and never repeat or loop. ` +
+        `Scene context: ${scene.visual_prompt}. ` +
+        (scene.narration ? `What happens in this moment of the story (act it out with the characters: their gestures, expressions and actions must match it; do not show any text): ${String(scene.narration).slice(0, 900)}. ` : "") +
+        `Gentle slow camera push-in. The motion must keep evolving for the full ${clipSecs} seconds and never repeat or loop. ` +
         `Keep the subject's look, the composition, art style and colours unchanged. Consider micro-detail and natural physics. ` +
         `No on-screen text, no captions. Audio: no music, no dialogue, no sound.`;
       const res = await fetch(`${GATEWAY_URL}/v1/videos`, {

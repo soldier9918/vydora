@@ -91,7 +91,7 @@ export default function CharacterVideoPanel({ videoId }: { videoId: string }) {
       </div>
     </div>
     <div className={`relative overflow-hidden rounded-md bg-black ${tall ? "mx-auto aspect-[9/16] max-w-sm" : "aspect-video"}`}>
-      {scene?.clip_path ? <video key={scene.id} src={data.urls[scene.clip_path]} autoPlay={playing} muted loop className="h-full w-full object-contain" />
+      {scene?.clip_path ? <video key={scene.id} src={data.urls[scene.clip_path]} autoPlay={playing} muted onLoadedMetadata={(e) => { const v = e.currentTarget; const d = audio.current?.duration; if (v.duration && d && isFinite(d)) v.playbackRate = Math.max(0.25, Math.min(1, v.duration / d)); }} className="h-full w-full object-contain" />
         : scene?.image_path ? <img src={data.urls[scene.image_path]} alt={`Scene ${idx + 1}`} className="h-full w-full object-contain transition-transform duration-500 ease-linear" style={{ transform: playing ? `scale(${1 + 0.12 * frac}) translateX(${(idx % 2 ? -1 : 1) * 2 * frac}%)` : undefined }} /> : null}
       {!playing && pct === null && <button type="button" onClick={() => setPlaying(true)} aria-label="Play video" className="absolute inset-0 flex items-center justify-center bg-black/30 transition-colors hover:bg-black/40"><span className="flex h-20 w-20 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg"><Play className="ml-1 h-10 w-10 fill-current" /></span></button>}
       {playing && <button type="button" onClick={() => setPlaying(false)} aria-label="Pause video" className="absolute inset-0" />}
