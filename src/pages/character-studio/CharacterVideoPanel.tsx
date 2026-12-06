@@ -97,6 +97,12 @@ export default function CharacterVideoPanel({ videoId }: { videoId: string }) {
       {playing && <button type="button" onClick={() => setPlaying(false)} aria-label="Pause video" className="absolute inset-0" />}
       {playing && turn && <p className="absolute inset-x-4 bottom-4 text-center text-base font-semibold [text-shadow:0_2px_6px_rgba(0,0,0,0.9)]" style={{ color: speakerColour(turn.speaker, speakers) }}>{turn.text}</p>}
     </div>
+    <div className="mt-3" aria-label="Timeline">
+      <div className="flex h-3 gap-1">{data.scenes.map((s, i) => <button key={s.id} type="button" aria-label={`Go to scene ${i + 1}`} onClick={() => { setIdx(i); setFrac(0); }} className="relative flex-1 overflow-hidden rounded-full bg-muted hover:bg-muted-foreground/30">
+        <span className="absolute inset-y-0 left-0 bg-tools-sky" style={{ width: `${i < idx ? 100 : i === idx ? Math.round(frac * 100) : 0}%` }} />
+      </button>)}</div>
+      <div className="mt-1 flex justify-between text-xs text-muted-foreground"><span>Scene {idx + 1} of {data.scenes.length}</span><span>{audio.current && playing && audio.current.duration ? `${Math.floor(audio.current.currentTime / 60)}:${String(Math.floor(audio.current.currentTime % 60)).padStart(2, "0")} / ${Math.floor(audio.current.duration / 60)}:${String(Math.floor(audio.current.duration % 60)).padStart(2, "0")}` : ""}</span></div>
+    </div>
     <div className="mt-2 flex flex-wrap gap-1">{data.scenes.map((s, i) => <button key={s.id} type="button" onClick={() => setIdx(i)} className={`rounded px-2 py-0.5 text-xs ${i === idx ? "bg-primary text-primary-foreground" : "bg-muted"}`}>Scene {i + 1}</button>)}</div>
     {pct !== null && <Progress value={pct} className="mt-3" />}
     <p className="mt-2 text-xs text-muted-foreground">Change the storyboard below and press Generate Video again to make a new version.</p>
