@@ -60,6 +60,7 @@ export default function CharacterCreate() {
   const [aiBgBusy, setAiBgBusy] = useState(false);
   const [storySettings, setStorySettings] = useState<StudioStorySettings>(DEFAULT_STORY_SETTINGS);
   const [storyBusy, setStoryBusy] = useState(false);
+  const [selScene, setSelScene] = useState(0);
   const bgInput = useRef<HTMLInputElement>(null);
   const bgTarget = useRef<number>(0);
 
@@ -319,12 +320,22 @@ export default function CharacterCreate() {
           <AccordionContent className="pt-2">
       <fieldset disabled={storyBusy || !!progress} className="grid min-w-0 gap-6">
         <div className="space-y-4">
-          {scenes.map((s, i) => <section key={s.id} aria-label={`Scene ${i + 1}`} className="rounded-lg border border-border bg-card p-4">
+          {(() => { const cur = Math.min(selScene, scenes.length - 1);
+            const pic = (s: StoryScene) => ({ style: s.background.kind === "colour" ? { background: s.background.value } : { backgroundImage: `url(${urls[s.background.path]})`, backgroundSize: "cover", backgroundPosition: "center" } });
+            return <div aria-label="Scenes" className="flex gap-3 overflow-x-auto pb-1">{scenes.map((s, i) => <button key={s.id} type="button" onClick={() => setSelScene(i)} aria-pressed={i === cur}
+              className={`shrink-0 text-left text-xs font-semibold ${i === cur ? "text-primary" : "text-muted-foreground"}`}>
+              <div className={`relative overflow-hidden rounded-md border-2 ${i === cur ? "border-primary" : "border-border"} ${aspect === "9:16" ? "aspect-[9/16] w-20" : "aspect-video w-36"}`} {...pic(s)}>
+                {s.characters.map((p) => { const c = cast?.list.find((x) => x.id === p.characterId); const src = c && urls[c.images[0]?.path];
+                  return src ? <img key={p.characterId} src={src} alt="" className="absolute max-w-none" style={{ height: `${p.size}%`, left: `${p.x}%`, top: `${p.y}%`, transform: `translate(-50%, -100%) ${p.flip ? "scaleX(-1)" : ""}` }} /> : null; })}
+              </div><span className="mt-1 block">Scene {i + 1}</span></button>)}
+              <button type="button" disabled={scenes.length >= maxSceneCount} onClick={() => { setScenes((l) => [...l, newScene(l.length)]); setSelScene(scenes.length); }}
+                className={`flex shrink-0 items-center justify-center rounded-md border-2 border-dashed border-border text-muted-foreground hover:border-primary hover:text-primary disabled:opacity-50 ${aspect === "9:16" ? "aspect-[9/16] w-20" : "aspect-video w-36"}`} aria-label="Add scene"><Plus className="h-5 w-5" /></button></div>; })()}
+          {scenes.map((s, i) => i !== Math.min(selScene, scenes.length - 1) ? null : <section key={s.id} aria-label={`Scene ${i + 1}`} className="rounded-lg border border-border bg-card p-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="font-display text-lg font-semibold">Scene {i + 1}</h2>
               <div className="flex gap-1">
-                <Button size="icon" variant="ghost" aria-label={`Move scene ${i + 1} up`} disabled={i === 0} onClick={() => setScenes((l) => moveScene(l, i, i - 1))}><ArrowUp className="h-4 w-4" /></Button>
-                <Button size="icon" variant="ghost" aria-label={`Move scene ${i + 1} down`} disabled={i === scenes.length - 1} onClick={() => setScenes((l) => moveScene(l, i, i + 1))}><ArrowDown className="h-4 w-4" /></Button>
-                <Button size="icon" variant="ghost" aria-label={`Duplicate scene ${i + 1}`} disabled={scenes.length >= maxSceneCount} onClick={() => setScenes((l) => [...l.slice(0, i + 1), { ...structuredClone(s), id: crypto.randomUUID() }, ...l.slice(i + 1)])}><Copy className="h-4 w-4" /></Button>
+                <Button size="icon" variant="ghost" aria-label={`Move scene ${i + 1} up`} disabled={i === 0} onClick={() => { setScenes((l) => moveScene(l, i, i - 1)); setSelScene(i - 1); }}><ArrowUp className="h-4 w-4" /></Button>
+                <Button size="icon" variant="ghost" aria-label={`Move scene ${i + 1} down`} disabled={i === scenes.length - 1} onClick={() => { setScenes((l) => moveScene(l, i, i + 1)); setSelScene(i + 1); }}><ArrowDown className="h-4 w-4" /></Button>
+                <Button size="icon" variant="ghost" aria-label={`Duplicate scene ${i + 1}`} disabled={scenes.length >= maxSceneCount} onClick={() => { setScenes((l) => [...l.slice(0, i + 1), { ...structuredClone(s), id: crypto.randomUUID() }, ...l.slice(i + 1)]); setSelScene(i + 1); }}><Copy className="h-4 w-4" /></Button>
                 <Button size="icon" variant="ghost" aria-label={`Remove scene ${i + 1}`} disabled={scenes.length === 1} onClick={() => setScenes((l) => l.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button>
               </div></div>
             <div className="grid gap-4">
@@ -375,7 +386,7 @@ export default function CharacterCreate() {
               </div>
             </div>
           </section>)}
-          <Button variant="outline" className="w-full" disabled={scenes.length >= maxSceneCount} onClick={() => setScenes((l) => [...l, newScene(l.length)])}><Plus className="h-4 w-4" />Add scene</Button>
+          <Button variant="outline" className="w-full" disabled={scenes.length >= maxSceneCount} onClick={() => { setScenes((l) => [...l, newScene(l.length)]); setSelScene(scenes.length); }}><Plus className="h-4 w-4" />Add scene</Button>
           <input ref={bgInput} type="file" accept={IMAGE_TYPES.join(",")} className="hidden" aria-label="Upload background image" onChange={(e) => uploadBackground(e.target.files?.[0])} />
           <StoryAiPanel settings={storySettings} onChange={setStorySettings} cast={cast?.list ?? []} urls={urls} voice={voice} onVoice={setVoice} maxScenes={maxSceneCount} pro={account?.tier !== "free" && !!account} busy={storyBusy || aiBgBusy} onGenerate={writeStory} />
           <StoryScript title={title} scenes={scenes} />
