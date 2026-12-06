@@ -102,6 +102,12 @@ export function clipSecondsFor(sceneSecs: number) {
 }
 
 /** Playback speed that stretches a clip to last exactly the scene, so it plays once and never loops. */
+/** Character videos: keep clips near normal speed so motion stays smooth (they repeat to fill long scenes). */
+export function smoothClipRate(clipSecs: number, sceneSecs: number) {
+  if (!(clipSecs > 0) || !(sceneSecs > 0)) return 1;
+  return Math.min(1, Math.max(0.8, clipSecs / sceneSecs));
+}
+
 export function clipRate(clipSecs: number, sceneSecs: number) {
   if (!(clipSecs > 0) || !(sceneSecs > 0)) return 1;
   return Math.min(4, Math.max(0.25, clipSecs / sceneSecs));

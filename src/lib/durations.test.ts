@@ -130,3 +130,9 @@ describe("sensible scene pacing", () => {
     expect(isLengthAllowed(420, 50)).toBe(true);
   });
 });
+
+import { smoothClipRate } from "./durations";
+describe("smoothClipRate", () => {
+  it("never slows a character clip below 0.8x", () => { expect(smoothClipRate(10, 30)).toBe(0.8); });
+  it("never speeds a clip up", () => { expect(smoothClipRate(10, 5)).toBe(1); });
+});

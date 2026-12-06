@@ -9,6 +9,7 @@ import { signedUrls, startExport, completeExport, failExport, type Scene } from 
 import { exportVideo } from "@/lib/exportVideo";
 import { fetchCards, isActive, type BrandCard } from "@/lib/brandCards";
 import { speedOf } from "@/lib/voiceStyle";
+import { smoothClipRate } from "@/lib/durations";
 import { dialogueCaptionAt, speakerColour } from "@/lib/dialogueCaptions";
 
 /** The finished character video, played and downloaded without leaving Character Studio. */
@@ -45,14 +46,16 @@ export default function CharacterVideoPanel({ videoId }: { videoId: string }) {
   }, [playing, idx, scene, data]);
 
   const clipRef = useRef<HTMLVideoElement>(null);
+  const [clipShown, setClipShown] = useState(true);
   // Stretch the clip over the voiceover (plays once, slowed), and start/stop it with Play.
   const fitClip = () => {
     const v = clipRef.current, d = audio.current?.duration;
-    if (v && v.duration && d && isFinite(d)) v.playbackRate = Math.max(0.25, Math.min(1, v.duration / d));
+    if (v && v.duration && d && isFinite(d)) v.playbackRate = smoothClipRate(v.duration, d);
   };
   useEffect(() => {
     const v = clipRef.current, a = audio.current;
     if (!v) return;
+    setClipShown(true);
     if (!playing) { v.pause(); return; }
     fitClip(); void v.play().catch(() => {});
     if (a) a.addEventListener("loadedmetadata", fitClip);
@@ -80,8 +83,8 @@ export default function CharacterVideoPanel({ videoId }: { videoId: string }) {
         { mood: v?.music_mood ?? "none", enabled: v?.music_enabled ?? true, volume: v?.music_volume ?? 30, ducking: v?.music_ducking ?? true, customUrl: v?.music_path ? data.urls[v.music_path] : null },
         { enabled: v?.sfx_enabled ?? false, type: v?.sfx_type ?? "whoosh", volume: v?.sfx_volume ?? 50, mood: v?.music_enabled === false ? null : v?.music_mood },
         { enabled: v?.motion_enabled ?? true, type: v?.motion_type ?? "zoom-in" },
-        { enabled: v?.transition_enabled ?? false, type: v?.transition_type ?? "crossfade" },
-        { speed: speedOf(v?.narration_speed), logoUrl: v?.logo_path ? data.urls[v.logo_path] : null, logoPosition: v?.logo_position, logoOpacity: v?.logo_opacity, format: job.format as "mp4" | "webm", watermark: job.watermark, intro: toCard(cards.intro), outro: toCard(cards.outro), speakers },
+        { enabled: true, type: v?.transition_enabled ? v?.transition_type ?? "crossfade" : "crossfade" },
+        { speed: speedOf(v?.narration_speed), logoUrl: v?.logo_path ? data.urls[v.logo_path] : null, logoPosition: v?.logo_position, logoOpacity: v?.logo_opacity, format: job.format as "mp4" | "webm", watermark: job.watermark, intro: toCard(cards.intro), outro: toCard(cards.outro), speakers, loopClips: true },
       );
       if (blob.size > job.maxBytes) throw new Error("This video is too large to save.");
       const { error } = await supabase.storage.from("video-assets").uploadToSignedUrl(job.path, job.token, blob, { contentType: blob.type });
@@ -106,8 +109,13 @@ export default function CharacterVideoPanel({ videoId }: { videoId: string }) {
       </div>
     </div>
     <div className={`relative overflow-hidden rounded-md bg-black ${tall ? "mx-auto aspect-[9/16] max-w-sm" : "aspect-video"}`}>
-      {scene?.clip_path ? <video key={scene.id} ref={clipRef} src={data.urls[scene.clip_path]} muted playsInline onLoadedMetadata={fitClip} onEnded={(e) => { if (playing) { e.currentTarget.currentTime = 0; void e.currentTarget.play(); } }} className="h-full w-full object-contain" />
-        : scene?.image_path ? <img src={data.urls[scene.image_path]} alt={`Scene ${idx + 1}`} className="h-full w-full object-contain transition-transform duration-500 ease-linear" style={{ transform: playing ? `scale(${1 + 0.12 * frac}) translateX(${(idx % 2 ? -1 : 1) * 2 * frac}%)` : undefined }} /> : null}
+      {scene && <div key={scene.id} className="absolute inset-0 animate-in fade-in duration-700">
+        {scene.image_path && <img src={data.urls[scene.image_path]} alt={`Scene ${idx + 1}`} className="absolute inset-0 h-full w-full object-contain transition-transform duration-1000 ease-linear" style={{ transform: playing ? `scale(${1 + 0.08 * frac}) translateX(${(idx % 2 ? -1 : 1) * 1.5 * frac}%)` : undefined }} />}
+        {scene.clip_path && <video ref={clipRef} src={data.urls[scene.clip_path]} muted playsInline onLoadedMetadata={fitClip}
+          onTimeUpdate={(e) => { const v = e.currentTarget; const left = (v.duration - v.currentTime) / (v.playbackRate || 1); if (v.duration && left < 0.8 && clipShown) setClipShown(false); }}
+          onEnded={(e) => { if (playing) { e.currentTarget.currentTime = 0; void e.currentTarget.play(); setClipShown(true); } }}
+          className={`absolute inset-0 h-full w-full object-contain transition-opacity duration-700 ${clipShown ? "opacity-100" : "opacity-0"}`} />}
+      </div>}
       {!playing && pct === null && <button type="button" onClick={() => setPlaying(true)} aria-label="Play video" className="absolute inset-0 flex items-center justify-center bg-black/30 transition-colors hover:bg-black/40"><span className="flex h-20 w-20 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg"><Play className="ml-1 h-10 w-10 fill-current" /></span></button>}
       {playing && <button type="button" onClick={() => setPlaying(false)} aria-label="Pause video" className="absolute inset-0" />}
       {playing && turn && <p className="absolute inset-x-4 bottom-4 text-center text-base font-semibold [text-shadow:0_2px_6px_rgba(0,0,0,0.9)]" style={{ color: speakerColour(turn.speaker, speakers) }}>{turn.text}</p>}

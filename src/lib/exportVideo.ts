@@ -1,7 +1,7 @@
 import { drawFx, motionAt, type Motion } from "./motion";
 import { TRANSITION_SECS, transitionAt, type Layer } from "./transition";
 import fixWebmDuration from "fix-webm-duration";
-import { clipRate } from "./durations";
+import { clipRate, smoothClipRate } from "./durations";
 import { karaokeAt, typedLine, typedPair, typedWords, type CaptionStyle } from "./typewriter";
 import { captionBox, fontCss, highlightColor, safeColor, sizePx } from "./captionLook";
 import { captionWrapPx, ratioOf } from "./aspectRatio";
@@ -120,7 +120,7 @@ function drawPic(ctx: CanvasRenderingContext2D, img: Pic, m: Motion, l: Layer | 
 }
 
 /** Renders scenes (image + voiceover + captions) into a downloadable WebM, in real time. */
-export async function exportVideo(scenes: ExportScene[], onProgress: (p: number) => void, captionStyle: CaptionStyle | "dialogue" = "typewriter", look: { font?: string; color?: string; size?: string } = {}, aspect = "16:9", quality = "720p", music?: ExportMusic, sfx?: ExportSfx, motion: { enabled: boolean; type: string } = { enabled: true, type: "zoom-in" }, transition: { enabled: boolean; type: string } = { enabled: false, type: "crossfade" }, extra: { speed?: number; logoUrl?: string | null; logoPosition?: string; logoOpacity?: number; format?: "mp4" | "webm"; watermark?: boolean; intro?: ExportCard | null; outro?: ExportCard | null; speakers?: string[] } = {}): Promise<Blob> {
+export async function exportVideo(scenes: ExportScene[], onProgress: (p: number) => void, captionStyle: CaptionStyle | "dialogue" = "typewriter", look: { font?: string; color?: string; size?: string } = {}, aspect = "16:9", quality = "720p", music?: ExportMusic, sfx?: ExportSfx, motion: { enabled: boolean; type: string } = { enabled: true, type: "zoom-in" }, transition: { enabled: boolean; type: string } = { enabled: false, type: "crossfade" }, extra: { speed?: number; logoUrl?: string | null; logoPosition?: string; logoOpacity?: number; format?: "mp4" | "webm"; watermark?: boolean; intro?: ExportCard | null; outro?: ExportCard | null; speakers?: string[]; loopClips?: boolean } = {}): Promise<Blob> {
   const speed = extra.speed && extra.speed > 0 ? extra.speed : 1;
   const logo = extra.logoUrl ? await loadImage(extra.logoUrl).catch(() => null) : null;
   const q = qualityOf(quality);
@@ -224,7 +224,7 @@ export async function exportVideo(scenes: ExportScene[], onProgress: (p: number)
       src.connect(dest);
       src.start();
     }
-    if (img instanceof HTMLVideoElement) { img.loop = false; img.currentTime = 0; if (isFinite(img.duration) && img.duration) img.playbackRate = clipRate(img.duration, dur); await img.play().catch(() => {}); }
+    if (img instanceof HTMLVideoElement) { img.loop = false; img.currentTime = 0; if (isFinite(img.duration) && img.duration) img.playbackRate = extra.loopClips ? smoothClipRate(img.duration, dur) : clipRate(img.duration, dur); if (extra.loopClips) img.loop = true; await img.play().catch(() => {}); }
     if (i > 0) { const p = loaded[i - 1].img; if (p instanceof HTMLVideoElement) setTimeout(() => p.pause(), TRANSITION_SECS * 1000); }
     const start = performance.now();
     await new Promise<void>((resolve) => {

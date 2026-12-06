@@ -49,6 +49,7 @@ Deno.serve(async (req) => {
         `Scene context: ${scene.visual_prompt}. ` +
         (scene.narration ? `What happens in this moment of the story (act it out with the characters: their gestures, expressions and actions must match it; do not show any text): ${String(scene.narration).slice(0, 900)}. ` : "") +
         `Gentle slow camera push-in. The motion must keep evolving for the full ${clipSecs} seconds and never repeat or loop. ` +
+        `The background and setting must stay exactly the same as the first frame for the whole clip: no new places, no scenery changes, no cuts. Only the characters and small details (leaves, water, light) move. ` +
         `Keep the subject's look, the composition, art style and colours unchanged. Consider micro-detail and natural physics. ` +
         `No on-screen text, no captions. Audio: no music, no dialogue, no sound.`;
       const res = await fetch(`${GATEWAY_URL}/v1/videos`, {
