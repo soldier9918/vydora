@@ -22,6 +22,6 @@ export function pickVoice(gender: Gender, taken: string[], narrator: string, all
 }
 
 /** Credits for the whole automatic run: new AI characters, the story, one background per scene, voiceovers and any AI animation. */
-export function autoRunCost(o: { aiCharacters: number; scenes: number; animate: boolean }): number {
-  return o.aiCharacters * CREDIT_COSTS.image + CREDIT_COSTS.script + o.scenes * (CREDIT_COSTS.image + CREDIT_COSTS.voice + (o.animate ? CREDIT_COSTS.animate : 0));
+export function autoRunCost(o: { aiCharacters: number; scenes: number; animate: boolean; ownBackground?: boolean }): number {
+  return o.aiCharacters * CREDIT_COSTS.image + CREDIT_COSTS.script + o.scenes * ((o.ownBackground ? 0 : CREDIT_COSTS.image) + CREDIT_COSTS.voice + (o.animate ? CREDIT_COSTS.animate : 0));
 }

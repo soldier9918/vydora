@@ -1,5 +1,9 @@
 import { useState } from "react";
-import { Loader2, Plus, Sparkles, Trash2, Wand2 } from "lucide-react";
+import { ImagePlus, Loader2, Plus, Sparkles, Trash2, Wand2 } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { signedUrls } from "@/lib/videoApi";
+import { IMAGE_TYPES, MAX_IMAGE_BYTES } from "@/lib/characterStudio";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,11 +18,11 @@ import { AI_NAMES, MAX_AI_CHARACTERS, autoRunCost, pickVoice, voicesForGender, t
 
 export type AutoPlan = {
   source: "mine" | "ai"; mine: { id: string; gender: Gender; voice: string }[]; ai: AiCharacterPlan[];
-  idea: string; sceneCount: number; totalSeconds: number; musicMood: string; musicVolume: number;
+  idea: string; sceneCount: number; totalSeconds: number; musicMood: string; musicVolume: number; backgroundPath: string | null;
 };
 
 type Props = { library: Character[]; urls: Record<string, string>; narrator: string; pro: boolean; maxScenes: number; busy: boolean; progress: string | null;
-  aspect: "16:9" | "9:16"; onAspect: (a: "16:9" | "9:16") => void; mode: CharacterMode; onMode: (m: CharacterMode) => void; onStart: (plan: AutoPlan) => void };
+  aspect: "16:9" | "9:16"; onAspect: (a: "16:9" | "9:16") => void; mode: CharacterMode; onMode: (m: CharacterMode) => void; userId: string | null; onStart: (plan: AutoPlan) => void };
 
 /** Each AI scene runs about 30 Seconds, so the story length follows the scene count. */
 const SCENE_SECONDS = 30;
@@ -36,7 +40,7 @@ function GenderPick({ value, onChange, label }: { value: Gender; onChange: (g: G
     <SelectContent>{GENDERS.map((g) => <SelectItem key={g.value} value={g.value}>{g.label}</SelectItem>)}</SelectContent></Select>;
 }
 
-export default function AutoStoryPanel({ library, urls, narrator, pro, maxScenes, busy, progress, aspect, onAspect, mode, onMode, onStart }: Props) {
+export default function AutoStoryPanel({ library, urls, narrator, pro, maxScenes, busy, progress, aspect, onAspect, mode, onMode, userId, onStart }: Props) {
   const allowed = (id: string) => voiceAllowed(id, pro);
   const [source, setSource] = useState<"mine" | "ai">(library.length ? "mine" : "ai");
   const [mine, setMine] = useState<AutoPlan["mine"]>([]);
@@ -48,11 +52,26 @@ export default function AutoStoryPanel({ library, urls, narrator, pro, maxScenes
   const [sceneCount, setSceneCount] = useState(Math.min(4, maxScenes));
     const [musicMood, setMusicMood] = useState("upbeat");
   const [musicVolume] = useState(30);
+  const [bgSource, setBgSource] = useState<"ai" | "own">("ai");
+  const [bg, setBg] = useState<{ path: string; url: string } | null>(null);
+  const [bgBusy, setBgBusy] = useState(false);
+  const ownBg = bgSource === "own";
+  const uploadBg = async (file: File | undefined) => {
+    if (!file || !userId) return;
+    if (!IMAGE_TYPES.includes(file.type) || file.size > MAX_IMAGE_BYTES) return toast.error("Use a PNG, JPG or WebP image under 10 MB.");
+    setBgBusy(true);
+    try {
+      const path = `${userId}/characters/backgrounds/${Date.now()}.${file.type.split("/")[1]}`;
+      const { error } = await supabase.storage.from("video-assets").upload(path, file, { contentType: file.type });
+      if (error) throw error;
+      setBg({ path, url: (await signedUrls([path]))[path] });
+    } catch { toast.error("Couldn't upload this background."); } finally { setBgBusy(false); }
+  };
   const taken = (except: string) => [...mine.filter((m) => m.id !== except).map((m) => m.voice), ...ai.filter((a) => a.key !== except).map((a) => a.voice)];
   const toggleMine = (c: Character) => setMine((l) => l.some((m) => m.id === c.id) ? l.filter((m) => m.id !== c.id)
     : l.length >= 6 ? l : [...l, { id: c.id, gender: "other", voice: c.voice || pickVoice("other", l.map((m) => m.voice), narrator, allowed) }]);
   const cast = source === "mine" ? mine.length : ai.length;
-  const cost = autoRunCost({ aiCharacters: source === "ai" ? ai.length : 0, scenes: sceneCount, animate: mode === "ai" });
+  const cost = autoRunCost({ aiCharacters: source === "ai" ? ai.length : 0, scenes: sceneCount, animate: mode === "ai", ownBackground: ownBg });
   const moods = MUSIC_MOODS.filter((m) => m.value !== "custom");
 
   return <div className="space-y-6">
@@ -93,6 +112,19 @@ export default function AutoStoryPanel({ library, urls, narrator, pro, maxScenes
       <div><Label>Shape</Label><Select value={aspect} onValueChange={(v) => onAspect(v as "16:9" | "9:16")}><SelectTrigger aria-label="Shape"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="16:9">Wide 16:9</SelectItem><SelectItem value="9:16">Shorts 9:16</SelectItem></SelectContent></Select></div>
       <div><Label>Background music</Label><Select value={musicMood} onValueChange={setMusicMood}><SelectTrigger aria-label="Background music"><SelectValue /></SelectTrigger><SelectContent>{moods.map((m) => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent></Select></div>
     </div>
+    <fieldset><legend className="mb-2 text-sm font-medium">Background</legend>
+      <RadioGroup value={bgSource} onValueChange={(v) => setBgSource(v as "ai" | "own")} className="grid gap-3 sm:grid-cols-2">
+        <label className="flex cursor-pointer items-start gap-2 rounded-md border border-border p-3 text-sm"><RadioGroupItem value="ai" className="mt-0.5" /><span><b>AI draws the backgrounds</b><span className="block text-xs text-muted-foreground">A new background for each scene, 3 credits each.</span></span></label>
+        <label className="flex cursor-pointer items-start gap-2 rounded-md border border-border p-3 text-sm"><RadioGroupItem value="own" className="mt-0.5" /><span><b>Upload my own background</b><span className="block text-xs text-muted-foreground">Free. Used for every scene, and the story is written to fit it.</span></span></label>
+      </RadioGroup>
+      {ownBg && <div className="mt-3 flex flex-wrap items-center gap-3">
+        {bg && <img src={bg.url} alt="Your background" className={`rounded-md border border-border object-cover ${aspect === "9:16" ? "aspect-[9/16] w-24" : "aspect-video w-48"}`} />}
+        <Button type="button" variant="outline" size="sm" disabled={bgBusy} asChild><label className="cursor-pointer">{bgBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}{bg ? "Change background" : "Upload background"}
+          <input type="file" accept={IMAGE_TYPES.join(",")} className="sr-only" aria-label="Upload your own background" onChange={(e) => { void uploadBg(e.target.files?.[0]); e.target.value = ""; }} /></label></Button>
+        {bg && <Button type="button" variant="ghost" size="sm" onClick={() => setBg(null)}><Trash2 className="h-4 w-4" />Remove</Button>}
+        <span className="text-xs text-muted-foreground">PNG, JPG or WebP under 10 MB, ideally {aspect === "9:16" ? "tall (9:16)" : "wide (16:9)"}.</span>
+      </div>}
+    </fieldset>
     <fieldset><legend className="mb-2 text-sm font-medium">Animation</legend><RadioGroup value={mode} onValueChange={(v) => onMode(v as CharacterMode)} className="grid gap-3 sm:grid-cols-2">
       <label className="flex cursor-pointer items-center gap-2 rounded-md border border-border p-3 text-sm"><RadioGroupItem value="exact" />Exact artwork with camera movement</label>
       <label className="flex cursor-pointer items-center gap-2 rounded-md border border-border p-3 text-sm"><RadioGroupItem value="ai" />AI animation (25 credits per scene)</label>
@@ -100,12 +132,12 @@ export default function AutoStoryPanel({ library, urls, narrator, pro, maxScenes
 
     <div className="rounded-md border border-primary/40 bg-primary/5 p-4 text-sm">
       <div className="flex justify-between font-semibold"><span>Estimated cost</span><span>{cost} credits</span></div>
-      <p className="mt-1 text-xs text-muted-foreground">{source === "ai" ? `${ai.length} AI characters × 3, ` : ""}story 2, an AI background (3) and voiceover (2) for each scene{mode === "ai" ? ", plus 25 per animated scene" : ""}. Failed steps are refunded.</p>
+      <p className="mt-1 text-xs text-muted-foreground">{source === "ai" ? `${ai.length} AI characters × 3, ` : ""}story 2, {ownBg ? "a voiceover (2)" : "an AI background (3) and voiceover (2)"} for each scene{mode === "ai" ? ", plus 25 per animated scene" : ""}. Failed steps are refunded.</p>
     </div>
     <div className="flex flex-wrap items-center gap-3">
-      <Button size="lg" disabled={busy || !cast} onClick={() => onStart({ source, mine, ai: ai.map((a, i) => ({ ...a, name: a.name.trim() || AI_NAMES[i] })), idea: idea.trim(), sceneCount, totalSeconds: sceneCount * SCENE_SECONDS, musicMood, musicVolume })}>
+      <Button size="lg" disabled={busy || !cast || (ownBg && !bg)} onClick={() => onStart({ source, mine, ai: ai.map((a, i) => ({ ...a, name: a.name.trim() || AI_NAMES[i] })), idea: idea.trim(), sceneCount, totalSeconds: sceneCount * SCENE_SECONDS, musicMood, musicVolume, backgroundPath: ownBg ? bg?.path ?? null : null })}>
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}Generate story and video with AI</Button>
-      {!cast && <span className="text-sm text-muted-foreground">Choose at least one character.</span>}
+      {!cast ? <span className="text-sm text-muted-foreground">Choose at least one character.</span> : ownBg && !bg && <span className="text-sm text-muted-foreground">Upload your background first.</span>}
       {progress && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Sparkles className="h-4 w-4 text-primary" />{progress}</p>}
     </div>
   </div>;

@@ -249,7 +249,7 @@ export default function CharacterCreate() {
     if (!user || autoBusy || progress || storyBusy) return;
     const fresh = await refreshAccount();
     if (fresh.isError || !fresh.data) return toast.error("Couldn't check your credits. Please try again.");
-    const need = autoRunCost({ aiCharacters: plan.source === "ai" ? plan.ai.length : 0, scenes: plan.sceneCount, animate: mode === "ai" });
+    const need = autoRunCost({ aiCharacters: plan.source === "ai" ? plan.ai.length : 0, scenes: plan.sceneCount, animate: mode === "ai", ownBackground: !!plan.backgroundPath });
     if (fresh.data.balance < need || !canStartCreateGeneration(fresh.data, need)) return setPayment({ balance: fresh.data.balance, required: need });
     setAutoBusy(true);
     try {
@@ -280,10 +280,11 @@ export default function CharacterCreate() {
       if (!list.length) throw new Error("Choose at least one character.");
       setProgress("Writing your story…");
       const settings: StudioStorySettings = { ...storySettings, idea: plan.idea, sceneCount: plan.sceneCount, totalSeconds: plan.totalSeconds, speakingMode: "characters", characterIds: list.map((c) => c.id), characterVoices: voices, musicMood: plan.musicMood, musicVolume: plan.musicVolume };
-      const input = parseFullStoryInput({ fullStory: true, idea: plan.idea, cast: list.map((c) => ({ name: c.name, about: [genders[c.id] !== "other" ? genders[c.id] : "", c.description, c.traits].filter(Boolean).join(". ").slice(0, 200) })), sceneCount: plan.sceneCount, totalSeconds: plan.totalSeconds, speakingMode: "characters" });
+      const input = parseFullStoryInput({ fullStory: true, idea: plan.idea, cast: list.map((c) => ({ name: c.name, about: [genders[c.id] !== "other" ? genders[c.id] : "", c.description, c.traits].filter(Boolean).join(". ").slice(0, 200) })), sceneCount: plan.sceneCount, totalSeconds: plan.totalSeconds, speakingMode: "characters", ...(plan.backgroundPath ? { backgroundPaths: Array(plan.sceneCount).fill(plan.backgroundPath) } : {}) });
       const result = parseFullStoryResult(await generateCharacterFullStory(input), input);
       const made = storyScenes(result, list, []);
-      for (const [i, sc] of made.entries()) {
+      if (plan.backgroundPath) made.forEach((sc, i) => { made[i] = { ...sc, background: { kind: "image", path: plan.backgroundPath! } }; });
+      else for (const [i, sc] of made.entries()) {
         setProgress(`Painting background ${i + 1} of ${made.length}…`);
         try { const { path } = await generateCharacterBackground(sc.description, aspect); made[i] = { ...sc, background: { kind: "image", path } }; }
         catch (e) { toast.error(`Scene ${i + 1}: ${(e as Error).message || "Background failed"}. A plain colour is used instead.`); }
@@ -311,7 +312,7 @@ export default function CharacterCreate() {
             <span className="mt-1 block text-sm font-normal text-muted-foreground">Use your own characters or let AI create them. AI writes the story, draws the backgrounds and makes the video.</span></span></AccordionTrigger>
           <AccordionContent className="pt-2">
             <AutoStoryPanel library={cast?.list ?? []} urls={urls} narrator={voice} pro={account?.tier !== "free" && !!account} maxScenes={maxSceneCount} busy={autoBusy || !!progress || storyBusy}
-              progress={autoBusy ? progress : null} aspect={aspect} onAspect={setAspect} mode={mode} onMode={setMode} onStart={autoMake} />
+              progress={autoBusy ? progress : null} aspect={aspect} onAspect={setAspect} mode={mode} onMode={setMode} userId={user?.id ?? null} onStart={autoMake} />
           </AccordionContent>
         </AccordionItem>
         <AccordionItem value="manual" className="rounded-lg border border-border bg-card px-4">
