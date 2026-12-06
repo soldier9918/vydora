@@ -9,7 +9,7 @@ import { signedUrls, startExport, completeExport, failExport, type Scene } from 
 import { exportVideo } from "@/lib/exportVideo";
 import { fetchCards, isActive, type BrandCard } from "@/lib/brandCards";
 import { speedOf } from "@/lib/voiceStyle";
-import type { CaptionStyle } from "@/lib/typewriter";
+import { dialogueCaptionAt, speakerColour } from "@/lib/dialogueCaptions";
 
 /** The finished character video, played and downloaded without leaving Character Studio. */
 export default function CharacterVideoPanel({ videoId }: { videoId: string }) {
@@ -31,12 +31,16 @@ export default function CharacterVideoPanel({ videoId }: { videoId: string }) {
   const [pct, setPct] = useState<number | null>(null);
   const audio = useRef<HTMLAudioElement>(null);
   const scene = data?.scenes[idx];
+  const speakers = Object.keys((data?.video?.voice_cast as Record<string, string> | null) ?? {});
+  const [frac, setFrac] = useState(0);
+  const turn = scene?.narration ? dialogueCaptionAt(scene.narration, speakers, frac) : null;
 
   useEffect(() => {
     if (!playing || !scene || !data) return;
+    setFrac(0);
     const next = () => (idx + 1 < data.scenes.length ? setIdx(idx + 1) : (setPlaying(false), setIdx(0)));
     const a = audio.current;
-    if (scene.audio_path && a) { a.src = data.urls[scene.audio_path]; a.onended = next; void a.play().catch(next); return () => { a.onended = null; a.pause(); }; }
+    if (scene.audio_path && a) { a.src = data.urls[scene.audio_path]; a.onended = next; a.ontimeupdate = () => setFrac(a.duration ? a.currentTime / a.duration : 0); void a.play().catch(next); return () => { a.onended = null; a.pause(); }; }
     const t = setTimeout(next, 4000); return () => clearTimeout(t);
   }, [playing, idx, scene, data]);
 
@@ -56,13 +60,13 @@ export default function CharacterVideoPanel({ videoId }: { videoId: string }) {
       const toCard = (c: BrandCard) => isActive(c) ? { title: c.title, subtitle: c.subtitle, seconds: c.seconds, clipUrl: c.mode === "clip" && c.clipPath ? cardUrls[c.clipPath] : null } : null;
       const blob = await exportVideo(
         data.scenes.map((s) => ({ imageUrl: data.urls[s.image_path!], clipUrl: s.clip_path ? data.urls[s.clip_path] : null, audioUrl: s.audio_path ? data.urls[s.audio_path] : null, caption: s.narration })),
-        setPct, ((v?.caption_style ?? "typewriter") as CaptionStyle), { font: v?.caption_font, color: v?.caption_color, size: v?.caption_size },
+        setPct, "dialogue", { font: v?.caption_font, color: v?.caption_color, size: v?.caption_size },
         v?.aspect_ratio ?? "16:9", job.quality,
         { mood: v?.music_mood ?? "none", enabled: v?.music_enabled ?? true, volume: v?.music_volume ?? 30, ducking: v?.music_ducking ?? true, customUrl: v?.music_path ? data.urls[v.music_path] : null },
         { enabled: v?.sfx_enabled ?? false, type: v?.sfx_type ?? "whoosh", volume: v?.sfx_volume ?? 50, mood: v?.music_enabled === false ? null : v?.music_mood },
         { enabled: v?.motion_enabled ?? true, type: v?.motion_type ?? "zoom-in" },
         { enabled: v?.transition_enabled ?? false, type: v?.transition_type ?? "crossfade" },
-        { speed: speedOf(v?.narration_speed), logoUrl: v?.logo_path ? data.urls[v.logo_path] : null, logoPosition: v?.logo_position, logoOpacity: v?.logo_opacity, format: job.format as "mp4" | "webm", watermark: job.watermark, intro: toCard(cards.intro), outro: toCard(cards.outro) },
+        { speed: speedOf(v?.narration_speed), logoUrl: v?.logo_path ? data.urls[v.logo_path] : null, logoPosition: v?.logo_position, logoOpacity: v?.logo_opacity, format: job.format as "mp4" | "webm", watermark: job.watermark, intro: toCard(cards.intro), outro: toCard(cards.outro), speakers },
       );
       if (blob.size > job.maxBytes) throw new Error("This video is too large to save.");
       const { error } = await supabase.storage.from("video-assets").uploadToSignedUrl(job.path, job.token, blob, { contentType: blob.type });
@@ -89,7 +93,7 @@ export default function CharacterVideoPanel({ videoId }: { videoId: string }) {
     <div className={`relative overflow-hidden rounded-md bg-black ${tall ? "mx-auto aspect-[9/16] max-w-sm" : "aspect-video"}`}>
       {scene?.clip_path ? <video key={scene.id} src={data.urls[scene.clip_path]} autoPlay={playing} muted loop className="h-full w-full object-contain" />
         : scene?.image_path ? <img src={data.urls[scene.image_path]} alt={`Scene ${idx + 1}`} className="h-full w-full object-contain" /> : null}
-      {playing && scene?.narration && <p className="absolute inset-x-4 bottom-4 rounded bg-black/70 p-2 text-center text-sm text-white">{scene.narration}</p>}
+      {playing && turn && <p className="absolute inset-x-4 bottom-4 text-center text-base font-semibold [text-shadow:0_2px_6px_rgba(0,0,0,0.9)]" style={{ color: speakerColour(turn.speaker, speakers) }}>{turn.text}</p>}
     </div>
     <div className="mt-2 flex flex-wrap gap-1">{data.scenes.map((s, i) => <button key={s.id} type="button" onClick={() => setIdx(i)} className={`rounded px-2 py-0.5 text-xs ${i === idx ? "bg-primary text-primary-foreground" : "bg-muted"}`}>Scene {i + 1}</button>)}</div>
     {pct !== null && <Progress value={pct} className="mt-3" />}

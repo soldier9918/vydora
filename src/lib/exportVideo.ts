@@ -5,6 +5,7 @@ import { clipRate } from "./durations";
 import { karaokeAt, typedLine, typedPair, typedWords, type CaptionStyle } from "./typewriter";
 import { captionBox, fontCss, highlightColor, safeColor, sizePx } from "./captionLook";
 import { captionWrapPx, ratioOf } from "./aspectRatio";
+import { dialogueCaptionAt, speakerColour } from "./dialogueCaptions";
 import { qualityOf } from "./quality";
 import { TEXT_POP_SOUND, TEXT_POP_VOLUME, parseSfx, playSfx, sfxFor } from "./sfx";
 import { logoBox } from "./voiceStyle";
@@ -119,7 +120,7 @@ function drawPic(ctx: CanvasRenderingContext2D, img: Pic, m: Motion, l: Layer | 
 }
 
 /** Renders scenes (image + voiceover + captions) into a downloadable WebM, in real time. */
-export async function exportVideo(scenes: ExportScene[], onProgress: (p: number) => void, captionStyle: CaptionStyle = "typewriter", look: { font?: string; color?: string; size?: string } = {}, aspect = "16:9", quality = "720p", music?: ExportMusic, sfx?: ExportSfx, motion: { enabled: boolean; type: string } = { enabled: true, type: "zoom-in" }, transition: { enabled: boolean; type: string } = { enabled: false, type: "crossfade" }, extra: { speed?: number; logoUrl?: string | null; logoPosition?: string; logoOpacity?: number; format?: "mp4" | "webm"; watermark?: boolean; intro?: ExportCard | null; outro?: ExportCard | null } = {}): Promise<Blob> {
+export async function exportVideo(scenes: ExportScene[], onProgress: (p: number) => void, captionStyle: CaptionStyle | "dialogue" = "typewriter", look: { font?: string; color?: string; size?: string } = {}, aspect = "16:9", quality = "720p", music?: ExportMusic, sfx?: ExportSfx, motion: { enabled: boolean; type: string } = { enabled: true, type: "zoom-in" }, transition: { enabled: boolean; type: string } = { enabled: false, type: "crossfade" }, extra: { speed?: number; logoUrl?: string | null; logoPosition?: string; logoOpacity?: number; format?: "mp4" | "webm"; watermark?: boolean; intro?: ExportCard | null; outro?: ExportCard | null; speakers?: string[] } = {}): Promise<Blob> {
   const speed = extra.speed && extra.speed > 0 ? extra.speed : 1;
   const logo = extra.logoUrl ? await loadImage(extra.logoUrl).catch(() => null) : null;
   const q = qualityOf(quality);
@@ -248,9 +249,11 @@ export async function exportVideo(scenes: ExportScene[], onProgress: (p: number)
         if (captionStyle !== "none") {
           ctx.font = fontStr;
           const speak = buffer ? buffer.duration / speed : dur;
-          const lines = wrap(ctx, caption, Math.round(captionWrapPx(aspect) * q.scale));
+          const turn = captionStyle === "dialogue" ? dialogueCaptionAt(caption, extra.speakers ?? [], t / speak) : null;
+          const lines = wrap(ctx, turn ? turn.text : caption, Math.round(captionWrapPx(aspect) * q.scale));
           let draw: string[] = [];
-          if (captionStyle === "full") draw = lines;
+          if (captionStyle === "dialogue") draw = turn ? lines : [];
+          else if (captionStyle === "full") draw = lines;
           else if (captionStyle === "pop") draw = typedWords(lines, t / speak);
           else if (captionStyle === "sentence" || captionStyle === "cinematic") draw = typedPair(lines, t / speak);
           else if (captionStyle === "karaoke") draw = karaokeAt(lines, t / speak).words.length ? [karaokeAt(lines, t / speak).words.join(" ")] : [];
@@ -273,7 +276,7 @@ export async function exportVideo(scenes: ExportScene[], onProgress: (p: number)
           const maxLines = Math.max(1, Math.floor((H * 0.7) / lineHeight));
           if (draw.length > maxLines) draw = draw.slice(-maxLines);
           if (draw.length) {
-            ctx.fillStyle = color;
+            ctx.fillStyle = turn ? speakerColour(turn.speaker, extra.speakers ?? []) : color;
             ctx.shadowColor = "rgba(0,0,0,0.9)";
             ctx.shadowBlur = 8;
             ctx.shadowOffsetY = 2;
