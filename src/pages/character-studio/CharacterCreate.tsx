@@ -219,18 +219,21 @@ export default function CharacterCreate() {
       for (const [i, row] of made.entries()) {
         if (!rows[i].narration) continue;
         setProgress(`Recording voiceovers (${i + 1} of ${made.length})…`);
-        await generateSceneAsset(row.id, "audio");
+        try { await generateSceneAsset(row.id, "audio"); }
+        catch (e) { toast.error(`Scene ${i + 1} voiceover: ${(e as Error).message || "failed"}. Its credits were returned; the video carries on without it.`); }
       }
       if (mode === "ai") {
         for (const [i, row] of made.entries()) {
           setProgress(`Animating scene ${i + 1} of ${made.length}. This can take a few Minutes…`);
-          await animateScene(row.id, "start", scenes[i].seconds);
-          for (;;) {
-            await new Promise((r) => setTimeout(r, 8000));
-            const st = await animateScene(row.id, "status");
-            if (st.status === "completed" || st.path) break;
-            if (st.status === "failed") { toast.error(`Scene ${i + 1}: ${st.error ?? "Animation failed"}. Its credits were returned and the still artwork is kept.`); break; }
-          }
+          try {
+            await animateScene(row.id, "start", scenes[i].seconds);
+            for (;;) {
+              await new Promise((r) => setTimeout(r, 8000));
+              const st = await animateScene(row.id, "status");
+              if (st.status === "completed" || st.path) break;
+              if (st.status === "failed") { toast.error(`Scene ${i + 1}: ${st.error ?? "Animation failed"}. Its credits were returned and the still artwork is kept.`); break; }
+            }
+          } catch (e) { toast.error(`Scene ${i + 1} animation: ${(e as Error).message || "failed"}. Its credits were returned and the still artwork is kept.`); }
         }
       }
       toast.success("Your character video is ready to play and download.");
