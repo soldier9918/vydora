@@ -22,6 +22,7 @@ describe("stable scene animation", () => {
     expect(prompt).toContain("LOCKED SETTING"); expect(prompt).toContain("flowing river and falling leaves");
     expect(prompt).toContain("Zeb reaches the river"); expect(prompt).toContain("Zeb walks onward");
     expect(prompt).toContain("do not cut to or show the next scene inside this clip");
+    expect(prompt.includes("LIP MOVEMENT")).toBe(/^\s*[^\n:]{1,60}:\s*\S/m.test(m.scene.narration ?? ""));
     expect(m.refund).not.toHaveBeenCalled();
   });
   it("rejects another video's continuity frame before spending credits", async () => {

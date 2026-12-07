@@ -9,6 +9,8 @@ import CreatePaymentModal from "@/components/CreatePaymentModal";
 import StoryAiPanel from "./StoryAiPanel";
 import StoryScript from "./StoryScript";
 import CharacterVideoPanel from "./CharacterVideoPanel";
+import ScenePlayback from "./ScenePlayback";
+import { useCharacterVideo } from "./useCharacterVideo";
 import AutoStoryPanel, { type AutoPlan } from "./AutoStoryPanel";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { autoRunCost } from "@/lib/characterAuto";
@@ -31,7 +33,7 @@ import { canStartCreateGeneration } from "@/lib/createPayment";
 import { VOICES, animateScene, generateCharacterBackground, generateCharacterFullStory, generateSceneAsset, makeAiCharacter, signedUrls } from "@/lib/videoApi";
 import {
   BACKDROPS, CAMERAS, IMAGE_TYPES, MAX_IMAGE_BYTES, MAX_SCENES, characterVideoCost, compositeScene, motionForScenes, moveScene, newScene,
-  addDialogueLine, rememberProject, rememberedProject, scenePrompt, type Character, type CharacterMode, type StoryScene,
+  addDialogueLine, resizeFromScene, setSceneFlow, rememberProject, rememberedProject, scenePrompt, type Character, type CharacterMode, type StoryScene,
 } from "@/lib/characterStudio";
 
 const sel = "w-full rounded-md border border-input bg-background px-3 py-2 text-sm";
@@ -321,7 +323,8 @@ export default function CharacterCreate() {
       const input = parseFullStoryInput({ fullStory: true, idea: plan.idea, cast: list.map((c) => ({ name: c.name, about: [genders[c.id] !== "other" ? genders[c.id] : "", c.description, c.traits].filter(Boolean).join(". ").slice(0, 200) })), sceneCount: plan.sceneCount, totalSeconds: plan.totalSeconds, speakingMode: "characters", ...(plan.backgroundPath ? { backgroundPaths: Array(plan.sceneCount).fill(plan.backgroundPath) } : {}) });
       const result = parseFullStoryResult(await generateCharacterFullStory(input), input);
       const made = storyScenes(result, list, []);
-      if (plan.backgroundPath) made.forEach((sc, i) => { made[i] = { ...sc, background: { kind: "image", path: plan.backgroundPath! } }; });
+      // One shared background continues scene to scene; a freshly painted background per scene is a new place each time.
+      made.forEach((sc, i) => { made[i] = plan.backgroundPath ? { ...sc, continueFromPrevious: true, background: { kind: "image", path: plan.backgroundPath } } : { ...sc, continueFromPrevious: false }; });
       // Show the story in the shared editor as soon as it is written, even while artwork is being made.
       setScenes([...made]); setSelScene(0); setTitle(result.title); setStorySettings({ ...settings, idea: result.idea });
       if (!plan.backgroundPath) for (const [i, sc] of made.entries()) {
@@ -339,6 +342,8 @@ export default function CharacterCreate() {
   };
 
   const noCast = cast && !cast.list.length;
+  const { data: madeVideo } = useCharacterVideo(madeVideoId);
+  const madeSpeakers = Object.keys((madeVideo?.video?.voice_cast as Record<string, string> | null) ?? {});
 
   return <div className="flex min-h-screen flex-col bg-background"><SiteHeader />
     <main className="container flex-1 py-8">
@@ -392,12 +397,14 @@ export default function CharacterCreate() {
               </div></div>
             <div className="grid min-w-0 gap-4">
               <div className="space-y-3">
-                <div className={`relative w-full overflow-hidden rounded-md border border-border ${aspect === "9:16" ? "mx-auto aspect-[9/16] max-w-lg" : "aspect-video"}`}
-                  style={s.background.kind === "colour" ? { background: s.background.value } : { backgroundImage: `url(${urls[s.background.path]})`, backgroundSize: "cover", backgroundPosition: "center" }}
-                  role="img" aria-label={`Scene ${i + 1} preview`}>
-                  {s.characters.map((p) => { const c = cast?.list.find((x) => x.id === p.characterId); const src = c && urls[c.images[0]?.path];
-                    return src ? <img key={p.characterId} src={src} alt={c.name} className="absolute max-w-none" style={{ height: `${p.size}%`, left: `${p.x}%`, top: `${p.y}%`, transform: `translate(-50%, -100%) ${p.flip ? "scaleX(-1)" : ""}` }} /> : null; })}
-                </div>
+                {(() => { const row = madeVideo?.scenes[i]; const u = madeVideo?.urls ?? {};
+                  const media = row?.image_path && u[row.image_path] ? { imageUrl: u[row.image_path], clipUrl: row.clip_path ? u[row.clip_path] : undefined, audioUrl: row.audio_path ? u[row.audio_path] : undefined, narration: row.narration ?? "" } : undefined;
+                  return <ScenePlayback id={s.id} number={i + 1} seconds={s.seconds} tall={aspect === "9:16"} media={media} speakers={madeSpeakers}
+                    frameClass={aspect === "9:16" ? "mx-auto aspect-[9/16] max-w-lg" : "aspect-video"}
+                    frameStyle={s.background.kind === "colour" ? { background: s.background.value } : { backgroundImage: `url(${urls[s.background.path]})`, backgroundSize: "cover", backgroundPosition: "center" }}>
+                    {s.characters.map((p) => { const c = cast?.list.find((x) => x.id === p.characterId); const src = c && urls[c.images[0]?.path];
+                      return src ? <img key={p.characterId} src={src} alt={c.name} className="absolute max-w-none" style={{ height: `${p.size}%`, left: `${p.x}%`, top: `${p.y}%`, transform: `translate(-50%, -100%) ${p.flip ? "scaleX(-1)" : ""}` }} /> : null; })}
+                  </ScenePlayback>; })()}
                 <div className="flex flex-wrap gap-2">{BACKDROPS.map((b) => <button key={b.value} type="button" aria-label={`${b.label} background`} title={b.label} onClick={() => update(i, { background: { kind: "colour", value: b.value } })}
                   className={`h-7 w-7 rounded-full border-2 ${s.background.kind === "colour" && s.background.value === b.value ? "border-primary" : "border-border"}`} style={{ background: b.value }} />)}
                   <Button type="button" size="sm" variant="outline" onClick={() => { bgTarget.current = i; bgInput.current?.click(); }}><ImagePlus className="h-4 w-4" />Background image</Button>
@@ -417,7 +424,8 @@ export default function CharacterCreate() {
                   return <div key={p.characterId} className="space-y-2 rounded-md border border-border p-3 text-sm"><div className="flex items-center justify-between font-medium">{c.name}
                     <Button size="sm" variant="ghost" aria-pressed={p.flip} onClick={() => set({ flip: !p.flip })}><FlipHorizontal className="h-4 w-4" />Face other way</Button></div>
                     <Label>Left to right</Label><Slider aria-label={`${c.name} left to right`} min={0} max={100} value={[p.x]} onValueChange={([v]) => set({ x: v })} />
-                    <Label>Height in frame</Label><Slider aria-label={`${c.name} height`} min={10} max={120} value={[p.size]} onValueChange={([v]) => set({ size: v })} />
+                    <Label>Height in frame</Label><Slider aria-label={`${c.name} height`} min={10} max={120} value={[p.size]} onValueChange={([v]) => setScenes((l) => resizeFromScene(l, i, c.id, v))} />
+                    {i < scenes.length - 1 && <p className="text-xs text-muted-foreground">{c.name} keeps this size in every scene after this one. Save project to keep it.</p>}
                     <Label>Up and down</Label><Slider aria-label={`${c.name} up and down`} min={20} max={120} value={[p.y]} onValueChange={([v]) => set({ y: v })} /></div>; })}
               </div>
               <div className="space-y-3">
@@ -426,9 +434,12 @@ export default function CharacterCreate() {
                   {mode === "exact" && <p className="mt-1 text-xs text-muted-foreground">Exact mode keeps the artwork still and moves the camera. Choose AI animation for actions like walking or waving.</p>}</div>
                 <div><Label htmlFor={`env-${s.id}`}>Background motion</Label><Textarea id={`env-${s.id}`} maxLength={300} value={s.environmentMotion ?? ""} onChange={(e) => update(i, { environmentMotion: e.target.value })} placeholder="The river flows, leaves sway in the wind and birds fly overhead" />
                   <p className="mt-1 text-xs text-muted-foreground">For AI animation: describe what moves, not a new location. Leave blank for natural movement that fits the scene.</p></div>
-                {i > 0 && <div className="rounded-md border border-border p-3 text-sm"><label className="flex items-start gap-2"><input type="checkbox" className="mt-1" checked={s.continueFromPrevious !== false} onChange={(e) => update(i, { continueFromPrevious: e.target.checked })} />Continue from the previous scene's ending</label>
-                  <p className="mt-1 text-xs text-muted-foreground">AI animation uses the previous clip's last frame as this scene's starting image, keeping the setting and positions. Turn off for a new setting or different characters. Smooth blending still applies.</p></div>}
-                <div><Label htmlFor={`nar-${s.id}`}>Narration or dialogue</Label><Textarea id={`nar-${s.id}`} rows={8} maxLength={1000} value={s.narration} onChange={(e) => update(i, { narration: e.target.value })} placeholder={'One sunny morning, the two friends went exploring.\nZeb: "Look over there!"'} />
+                {i > 0 && <fieldset className="rounded-md border border-border p-3 text-sm"><legend className="px-1 font-medium">How Scene {i + 1} starts</legend>
+                  <div className="grid gap-2 sm:grid-cols-2">{([[true, `Continue from Scene ${i}`, `Scene ${i}'s ending is this scene's start: same place, same background.`], [false, "New scene, new place", "A fresh start with its own background, for a new part of the story."]] as const).map(([v, l, d]) =>
+                    <label key={String(v)} className={`block cursor-pointer rounded-md border p-3 ${(s.continueFromPrevious !== false) === v ? "border-primary bg-primary/5" : "border-border"}`}>
+                      <input type="radio" name={`flow-${s.id}`} className="mr-2" checked={(s.continueFromPrevious !== false) === v} onChange={() => setScenes((list) => setSceneFlow(list, i, v))} /><span className="font-semibold">{l}</span><span className="mt-1 block text-xs text-muted-foreground">{d}</span></label>)}</div>
+                  <p className="mt-2 text-xs text-muted-foreground">{s.continueFromPrevious !== false ? "With AI animation, this scene opens on the last moment of the scene before it." : "Pick this scene's new background above: a colour, your own image or an AI background."} Scenes always blend smoothly into each other.</p></fieldset>}
+                <div><Label htmlFor={`nar-${s.id}`}>Scene {i + 1} script (narration and dialogue)</Label><Textarea id={`nar-${s.id}`} rows={8} maxLength={1000} value={s.narration} onChange={(e) => update(i, { narration: e.target.value })} placeholder={'One sunny morning, the two friends went exploring.\nZeb: "Look over there!"'} />
                   {(() => { const here = s.characters.map((p) => cast?.list.find((c) => c.id === p.characterId)).filter(Boolean) as typeof cast.list;
                     return here.length ? <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><span>Add a line:</span>
                       {here.map((c) => <Button key={c.id} type="button" size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => update(i, { narration: addDialogueLine(s.narration, c.name) })}>

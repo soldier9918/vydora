@@ -66,6 +66,19 @@ export function moveScene<T>(list: T[], from: number, to: number): T[] {
   return next;
 }
 
+/** A height chosen for a character in one scene carries to that character in every later scene. */
+export function resizeFromScene(scenes: StoryScene[], index: number, characterId: string, size: number): StoryScene[] {
+  return scenes.map((s, j) => j < index ? s : { ...s, characters: s.characters.map((p) => p.characterId === characterId ? { ...p, size } : p) });
+}
+
+/** Continue = the scene opens where the previous one ended, in the same place; otherwise it is a new place with its own background. */
+export function setSceneFlow(scenes: StoryScene[], index: number, continueFromPrevious: boolean): StoryScene[] {
+  if (index <= 0 || index >= scenes.length) return scenes;
+  return scenes.map((s, j) => j !== index ? s : continueFromPrevious
+    ? { ...s, continueFromPrevious: true, background: structuredClone(scenes[index - 1].background) }
+    : { ...s, continueFromPrevious: false });
+}
+
 /** Per-scene camera choices map onto the shared motion encoding. */
 export function motionForScenes(scenes: Pick<StoryScene, "camera">[]) {
   const overrides: Record<number, string> = {};

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Download, Loader2, Pause, Play } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -12,22 +11,11 @@ import { speedOf } from "@/lib/voiceStyle";
 import { elapsedSeconds, formatClock, locateTime, sceneSeconds } from "@/lib/durations";
 import { dialogueCaptionAt, speakerColour } from "@/lib/dialogueCaptions";
 import CharacterScenePlayer from "./CharacterScenePlayer";
+import { useCharacterVideo } from "./useCharacterVideo";
 
 /** The finished character video, played and downloaded without leaving Character Studio. */
 export default function CharacterVideoPanel({ videoId }: { videoId: string }) {
-  const { data } = useQuery({
-    queryKey: ["character-video", videoId],
-    queryFn: async () => {
-      const [{ data: video }, { data: scenes }] = await Promise.all([
-        supabase.from("videos").select("*").eq("id", videoId).maybeSingle(),
-        supabase.from("video_scenes").select("*").eq("video_id", videoId).order("position"),
-      ]);
-      const list = (scenes ?? []) as Scene[];
-      const paths = [...list.flatMap((s) => [s.image_path, s.audio_path, s.clip_path]), video?.music_path, video?.logo_path].filter(Boolean) as string[];
-      return { video, scenes: list, urls: await signedUrls(paths) };
-    },
-    refetchOnWindowFocus: false,
-  });
+  const { data } = useCharacterVideo(videoId);
   const [idx, setIdx] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [pct, setPct] = useState<number | null>(null);
