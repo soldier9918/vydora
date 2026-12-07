@@ -6,7 +6,7 @@ export type Character = { id: string; name: string; description: string; traits:
 export type Placement = { characterId: string; x: number; y: number; size: number; flip: boolean };
 export type StoryScene = {
   id: string; description: string; background: { kind: "colour"; value: string } | { kind: "image"; path: string };
-  characters: Placement[]; action: string; narration: string; seconds: number; camera: string;
+  characters: Placement[]; action: string; narration: string; seconds: number; camera: string; environmentMotion?: string; continueFromPrevious?: boolean;
 };
 export type CharacterMode = "exact" | "ai";
 
@@ -77,6 +77,7 @@ export function scenePrompt(scene: StoryScene, cast: Character[]) {
   const names = scene.characters.map((p) => cast.find((c) => c.id === p.characterId)).filter(Boolean) as Character[];
   const who = names.map((c) => `${c.name} (${[c.description, c.traits].filter(Boolean).join("; ")})`).join(" and ");
   return [scene.description, who && `Characters: ${who}.`, scene.action && `Action: ${scene.action}.`,
+    scene.environmentMotion && `Background motion (keep the same setting): ${scene.environmentMotion}.`,
     "Keep each character's face, clothing, colours and art style exactly as shown."].filter(Boolean).join(" ").slice(0, 1800);
 }
 

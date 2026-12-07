@@ -175,8 +175,8 @@ export const generateCharacterFullStory = (input: FullStoryInput) =>
 export const websiteSceneImage = (sceneId: string, mode: "auto" | "url", url?: string) =>
   invoke<{ path: string; url: string }>("scene-website", { sceneId, mode, url });
 
-export const animateScene = (sceneId: string, action: "start" | "status", seconds?: number) =>
-  invoke<{ status: string; path?: string; error?: string; progress?: number | null }>("animate-scene", { sceneId, action, seconds });
+export const animateScene = (sceneId: string, action: "start" | "status", seconds?: number, startFramePath?: string) =>
+  invoke<{ status: string; path?: string; error?: string; progress?: number | null }>("animate-scene", { sceneId, action, seconds, startFramePath });
 
 export const webRecord = (sceneId: string, action: "start" | "status", opts?: { seconds?: number; url?: string }) =>
   invoke<{ status: string; error?: string | null; url?: string }>("web-record", { sceneId, action, ...opts });

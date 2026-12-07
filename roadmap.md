@@ -116,3 +116,8 @@ Validation: real disposable-account character write denial, atomic 22-scene cap 
 
 # My videos
 - [x] List character storyboards as drafts in My videos and file generated character videos under a Character video filter.
+
+# Character scene flow
+- [x] Stack all scene settings and add individual scene Save buttons.
+- [x] Remove mid-scene still swaps, blend scene endings into openings, guide environmental animation and reuse previous ending frames when continuity is selected.
+- [x] Verify simulated independent saves and real desktop/mobile playback; 55 tests pass, ending-frame capture and browser-rendered transition checked, animation function deployed without paid generation. AI regeneration remains untested to avoid charges; short clips still use blended repeats in longer scenes.

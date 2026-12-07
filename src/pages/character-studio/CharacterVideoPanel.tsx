@@ -9,8 +9,9 @@ import { signedUrls, startExport, completeExport, failExport, type Scene } from 
 import { exportVideo } from "@/lib/exportVideo";
 import { fetchCards, isActive, type BrandCard } from "@/lib/brandCards";
 import { speedOf } from "@/lib/voiceStyle";
-import { elapsedSeconds, formatClock, locateTime, sceneSeconds, smoothClipRate } from "@/lib/durations";
+import { elapsedSeconds, formatClock, locateTime, sceneSeconds } from "@/lib/durations";
 import { dialogueCaptionAt, speakerColour } from "@/lib/dialogueCaptions";
+import CharacterScenePlayer from "./CharacterScenePlayer";
 
 /** The finished character video, played and downloaded without leaving Character Studio. */
 export default function CharacterVideoPanel({ videoId }: { videoId: string }) {
@@ -136,23 +137,6 @@ export default function CharacterVideoPanel({ videoId }: { videoId: string }) {
     const t0 = Date.now(); const iv = setInterval(() => setFrac(Math.min(1, (Date.now() - t0) / (secs * 1000))), 100); const t = setTimeout(next, secs * 1000); return () => { clearTimeout(t); clearInterval(iv); };
   }, [playing, idx, scene, data]);
 
-  const clipRef = useRef<HTMLVideoElement>(null);
-  const [clipShown, setClipShown] = useState(true);
-  // Stretch the clip over the voiceover (plays once, slowed), and start/stop it with Play.
-  const fitClip = () => {
-    const v = clipRef.current, d = audio.current?.duration;
-    if (v && v.duration && d && isFinite(d)) v.playbackRate = smoothClipRate(v.duration, d);
-  };
-  useEffect(() => {
-    const v = clipRef.current, a = audio.current;
-    if (!v) return;
-    setClipShown(true);
-    if (!playing) { v.pause(); return; }
-    fitClip(); void v.play().catch(() => {});
-    if (a) a.addEventListener("loadedmetadata", fitClip);
-    return () => { a?.removeEventListener("loadedmetadata", fitClip); };
-  }, [playing, idx, data]);
-
   const download = async () => {
     if (!data || pct !== null) return;
     const name = (data.video?.title ?? "video").replace(/[^\w\s-]/g, "").trim() || "video";
@@ -200,13 +184,7 @@ export default function CharacterVideoPanel({ videoId }: { videoId: string }) {
       </div>
     </div>
     <div className={`relative overflow-hidden rounded-md bg-black ${tall ? "mx-auto aspect-[9/16] max-w-sm" : "aspect-video"}`}>
-      {scene && <div key={scene.id} className="absolute inset-0 animate-in fade-in duration-700">
-        {scene.image_path && <img src={data.urls[scene.image_path]} alt={`Scene ${idx + 1}`} className="absolute inset-0 h-full w-full object-contain transition-transform duration-1000 ease-linear" style={{ transform: playing ? `scale(${1 + 0.08 * frac}) translateX(${(idx % 2 ? -1 : 1) * 1.5 * frac}%)` : undefined }} />}
-        {scene.clip_path && <video ref={clipRef} src={data.urls[scene.clip_path]} muted playsInline onLoadedMetadata={fitClip}
-          onTimeUpdate={(e) => { const v = e.currentTarget; const left = (v.duration - v.currentTime) / (v.playbackRate || 1); if (v.duration && left < 0.8 && clipShown) setClipShown(false); }}
-          onEnded={(e) => { if (playing) { e.currentTarget.currentTime = 0; void e.currentTarget.play(); setClipShown(true); } }}
-          className={`absolute inset-0 h-full w-full object-contain transition-opacity duration-700 ${clipShown ? "opacity-100" : "opacity-0"}`} />}
-      </div>}
+      {scene && <CharacterScenePlayer imageUrl={scene.image_path ? data.urls[scene.image_path] : undefined} clipUrl={scene.clip_path ? data.urls[scene.clip_path] : undefined} playing={playing} progress={frac} seconds={sceneSecs[idx] ?? 4} tall={tall} sceneNumber={idx + 1} />}
       {!playing && pct === null && <button type="button" onClick={() => setPlaying(true)} aria-label="Play video" className="absolute inset-0 flex items-center justify-center bg-black/30 transition-colors hover:bg-black/40"><span className="flex h-20 w-20 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg"><Play className="ml-1 h-10 w-10 fill-current" /></span></button>}
       {playing && <button type="button" onClick={() => setPlaying(false)} aria-label="Pause video" className="absolute inset-0" />}
       {playing && turn && <p className="absolute inset-x-4 bottom-4 text-center text-base font-semibold [text-shadow:0_2px_6px_rgba(0,0,0,0.9)]" style={{ color: speakerColour(turn.speaker, speakers) }}>{turn.text}</p>}

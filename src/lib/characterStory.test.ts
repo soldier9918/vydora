@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseFullStoryInput, parseFullStoryResult, sceneTimings, validateNarration } from "../../supabase/functions/_shared/characterStory";
-import { DEFAULT_STORY_SETTINGS, saveStudioScenes, storyAudioSettings, storyScenes, storyBackgrounds, defaultStoryCast } from "./characterStory";
-import { newScene, type Character } from "./characterStudio";
+import { DEFAULT_STORY_SETTINGS, mergeSavedScene, saveStudioScenes, storyAudioSettings, storyScenes, storyBackgrounds, defaultStoryCast } from "./characterStory";
+import { newScene, scenePrompt, type Character } from "./characterStudio";
 
 const cast: Character[] = [
   { id: "zeb", name: "Zeb", description: "", traits: "", images: [], voice: "Charon" },
@@ -23,6 +23,24 @@ describe("automatic story cast", () => {
   });
 });
 describe("full Character Studio stories", () => {
+  it("saves only the selected scene and retains the saved story settings", () => {
+    const saved = saveStudioScenes([newScene(0), newScene(1)], DEFAULT_STORY_SETTINGS);
+    const updated = mergeSavedScene(saved, { ...saved[0], narration: "One sunny morning, the friends went exploring.", environmentMotion: "The river flows" });
+    expect(updated[0].narration).toBe("One sunny morning, the friends went exploring.");
+    expect(updated[0].environmentMotion).toBe("The river flows");
+    expect(updated[0].studioSettings).toEqual(DEFAULT_STORY_SETTINGS);
+    expect(updated[1]).toEqual(saved[1]);
+    expect(saved[0].narration).toBe("");
+  });
+  it("adds a new saved scene without replacing the existing scenes", () => {
+    const saved = [newScene(0)]; const added = newScene(1);
+    expect(mergeSavedScene(saved, added)).toEqual([saved[0], { ...added, studioSettings: undefined }]);
+  });
+  it("passes the chosen environmental movement to animation while keeping character actions", () => {
+    const prompt = scenePrompt({ ...newScene(0), action: "Zeb waves", environmentMotion: "Flowing river and falling leaves" }, cast);
+    expect(prompt).toContain("Background motion (keep the same setting): Flowing river and falling leaves.");
+    expect(prompt).toContain("Action: Zeb waves.");
+  });
   it("keeps each existing background when rewriting the story", () => {
     const existing = [newScene(0), newScene(1)];
     existing[0].background = { kind: "image", path: "test-user/beach.png" };

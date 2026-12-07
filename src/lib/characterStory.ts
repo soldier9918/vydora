@@ -17,6 +17,13 @@ export function saveStudioScenes(scenes: StoryScene[], settings: StudioStorySett
   return scenes.map((scene, i) => ({ ...scene, studioSettings: i === 0 ? settings : undefined }));
 }
 
+/** Save one scene without overwriting other scenes' unsaved drafts. */
+export function mergeSavedScene(saved: SavedStoryScene[], edited: StoryScene): SavedStoryScene[] {
+  const index = saved.findIndex((s) => s.id === edited.id);
+  const scene = { ...edited, studioSettings: index >= 0 ? saved[index].studioSettings : undefined };
+  return index < 0 ? [...saved, scene] : saved.map((s, i) => i === index ? scene : s);
+}
+
 export function storyBackgrounds(existing: StoryScene[], count: number) {
   if (existing.slice(count).some((scene) => scene.background.kind === "image")) {
     throw new Error("Choose enough scenes to keep your existing backgrounds, or remove those scenes first.");

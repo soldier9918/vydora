@@ -10,6 +10,7 @@ import { qualityOf } from "./quality";
 import { TEXT_POP_SOUND, TEXT_POP_VOLUME, parseSfx, playSfx, sfxFor } from "./sfx";
 import { logoBox } from "./voiceStyle";
 import { duckSchedule, shouldPlayMusic, startMusic, type MusicPlayer } from "./music";
+import { frameBlend } from "./frameBlend";
 
 export type ExportMusic = { mood: string; volume: number; ducking: boolean; enabled?: boolean; customUrl?: string | null };
 
@@ -20,7 +21,7 @@ export type ExportCard = { title: string; subtitle: string; clipUrl?: string | n
 
 export type ExportScene = { imageUrl: string; clipUrl?: string | null; audioUrl: string | null; caption: string };
 
-type Pic = HTMLImageElement | HTMLVideoElement;
+type Pic = HTMLImageElement | HTMLVideoElement | HTMLCanvasElement;
 const dims = (p: Pic) => p instanceof HTMLVideoElement ? { w: p.videoWidth || 1280, h: p.videoHeight || 720 } : { w: p.width, h: p.height };
 
 /** Free-plan "Made with Vydora" pill, bottom-left. */
@@ -204,6 +205,11 @@ export async function exportVideo(scenes: ExportScene[], onProgress: (p: number)
       .forEach((p) => g.setTargetAtTime(p.level, t0 + p.t, 0.08));
   }
   if (introCard) await playCard(introCard);
+  // Character videos blend the real rendered ending, never a restarted clip or a different still.
+  const visual = document.createElement("canvas"); visual.width = W; visual.height = H;
+  const visualCtx = visual.getContext("2d")!;
+  let endingFrame: HTMLCanvasElement | null = null;
+  const snapshot = () => { const c = document.createElement("canvas"); c.width = W; c.height = H; c.getContext("2d")!.drawImage(visual, 0, 0); return c; };
   for (let i = 0; i < loaded.length; i++) {
     const { img, buffer, caption } = loaded[i];
     const dur = durations[i];
@@ -225,8 +231,10 @@ export async function exportVideo(scenes: ExportScene[], onProgress: (p: number)
       src.start();
     }
     if (img instanceof HTMLVideoElement) { img.loop = false; img.currentTime = 0; if (isFinite(img.duration) && img.duration) img.playbackRate = extra.loopClips ? smoothClipRate(img.duration, dur) : clipRate(img.duration, dur); if (extra.loopClips) img.loop = true; await img.play().catch(() => {}); }
-    if (i > 0) { const p = loaded[i - 1].img; if (p instanceof HTMLVideoElement) setTimeout(() => p.pause(), TRANSITION_SECS * 1000); }
+    if (i > 0) { const p = loaded[i - 1].img; if (p instanceof HTMLVideoElement) { if (extra.loopClips) p.pause(); else setTimeout(() => p.pause(), TRANSITION_SECS * 1000); } }
     const start = performance.now();
+    let lastClipTime = 0, loopStart: number | null = null;
+    let loopFrame: HTMLCanvasElement | null = null;
     await new Promise<void>((resolve) => {
       const frame = () => {
         const t = (performance.now() - start) / 1000;
@@ -235,8 +243,21 @@ export async function exportVideo(scenes: ExportScene[], onProgress: (p: number)
         ctx.fillStyle = "#000";
         ctx.fillRect(0, 0, W, H);
         const tr = transitionAt(transition.type, i, t / TRANSITION_SECS, transition.enabled);
-        if (tr?.prev) drawPic(ctx, loaded[i - 1].img, motionAt(motion.type, i - 1, 1, motion.enabled), tr.prev, W, H);
-        drawPic(ctx, img, m, tr?.next ?? null, W, H);
+        if (extra.loopClips) {
+          if (img instanceof HTMLVideoElement) {
+            if (img.currentTime + 0.2 < lastClipTime) { loopFrame = snapshot(); loopStart = t; }
+            lastClipTime = img.currentTime;
+          }
+          visualCtx.fillStyle = "#000"; visualCtx.fillRect(0, 0, W, H);
+          drawPic(visualCtx, img, m, null, W, H);
+          const blend = loopStart === null ? 1 : frameBlend(t - loopStart);
+          if (loopFrame && blend < 1) { visualCtx.globalAlpha = 1 - blend; visualCtx.drawImage(loopFrame, 0, 0); visualCtx.globalAlpha = 1; }
+          if (tr?.prev && endingFrame) drawPic(ctx, endingFrame, motionAt("none", i - 1, 1, false), tr.prev, W, H);
+          drawPic(ctx, visual, motionAt("none", i, k, false), tr?.next ?? null, W, H);
+        } else {
+          if (tr?.prev) drawPic(ctx, loaded[i - 1].img, motionAt(motion.type, i - 1, 1, motion.enabled), tr.prev, W, H);
+          drawPic(ctx, img, m, tr?.next ?? null, W, H);
+        }
         if (tr?.overlay) { ctx.globalAlpha = tr.overlay.a; ctx.fillStyle = tr.overlay.color; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
         drawFx(ctx, m.fx, W, H);
         if (logo) {
@@ -309,6 +330,7 @@ export async function exportVideo(scenes: ExportScene[], onProgress: (p: number)
       };
       frame();
     });
+    if (extra.loopClips) endingFrame = snapshot();
     elapsedBefore += dur;
   }
   if (outroCard) await playCard(outroCard);

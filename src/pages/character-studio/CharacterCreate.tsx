@@ -13,7 +13,8 @@ import AutoStoryPanel, { type AutoPlan } from "./AutoStoryPanel";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { autoRunCost } from "@/lib/characterAuto";
 import { cutOutCharacter } from "@/lib/characterCutout";
-import { DEFAULT_STORY_SETTINGS, saveStudioScenes, storyScenes, storyBackgrounds, storyAudioSettings, defaultStoryCast, type SavedStoryScene, type StudioStorySettings } from "@/lib/characterStory";
+import { captureClipEnd } from "@/lib/characterContinuity";
+import { DEFAULT_STORY_SETTINGS, mergeSavedScene, saveStudioScenes, storyScenes, storyBackgrounds, storyAudioSettings, defaultStoryCast, type SavedStoryScene, type StudioStorySettings } from "@/lib/characterStory";
 import { parseFullStoryInput, parseFullStoryResult } from "../../../supabase/functions/_shared/characterStory";
 import { MAX_SCENES_BY_TIER, voiceAllowed } from "@/lib/tiers";
 import { Button } from "@/components/ui/button";
@@ -54,6 +55,7 @@ export default function CharacterCreate() {
   const [bgUrls, setBgUrls] = useState<Record<string, string>>({});
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [savingSceneId, setSavingSceneId] = useState<string | null>(null);
   const [progress, setProgress] = useState<string | null>(null);
   const [payment, setPayment] = useState<{ balance: number; required: number } | null>(null);
   const [aiBg, setAiBg] = useState<{ scene: number; text: string } | null>(null);
@@ -101,6 +103,24 @@ export default function CharacterCreate() {
   const update = (i: number, patch: Partial<StoryScene>) => setScenes((l) => l.map((s, j) => (j === i ? { ...s, ...patch } : s)));
 
   const save = (quiet = false, o?: { scenes: StoryScene[]; title: string; storySettings: StudioStorySettings }) => saveWith(quiet, o?.scenes ?? scenes, o?.title ?? title, o?.storySettings ?? storySettings);
+  const saveScene = async (scene: StoryScene, index: number) => {
+    if (!user || saving || savingSceneId) return;
+    setSavingSceneId(scene.id);
+    try {
+      if (!projectId) {
+        if (!(await save(true))) return;
+      } else {
+        const { data, error } = await supabase.from("character_projects").select("scenes").eq("id", projectId).eq("user_id", user.id).single();
+        if (error || !data) throw new Error();
+        const saved = (Array.isArray(data.scenes) ? data.scenes : []) as unknown as SavedStoryScene[];
+        const { error: writeError } = await supabase.from("character_projects").update({ scenes: mergeSavedScene(saved, scene) as never, updated_at: new Date().toISOString() }).eq("id", projectId).eq("user_id", user.id).select("id").single();
+        if (writeError) throw writeError;
+        void qc.invalidateQueries({ queryKey: ["character-projects"] });
+      }
+      toast.success(`Scene ${index + 1} saved. Your finished video is unchanged.`);
+    } catch { toast.error(`Couldn't save Scene ${index + 1}. Please try again.`); }
+    finally { setSavingSceneId(null); }
+  };
   const saveWith = async (quiet: boolean, scenes: StoryScene[], title: string, storySettings: StudioStorySettings): Promise<string | null> => {
     if (!user) return null;
     setSaving(true);
@@ -199,7 +219,7 @@ export default function CharacterCreate() {
       setProgress("Placing your characters…");
       const motion = motionForScenes(scenes);
       const { data: video, error } = await supabase.from("videos").insert({
-        user_id: user.id, title: title.trim() || "My character video", kind: "character", topic: scenes.map((s) => s.description).filter(Boolean).join(" ").slice(0, 500) || title,
+        user_id: user.id, title: title.trim() || "My character video", kind: "character", transition_enabled: true, transition_type: "crossfade", topic: scenes.map((s) => s.description).filter(Boolean).join(" ").slice(0, 500) || title,
         style: "Character Studio", voice, ...storyAudioSettings(storySettings, list, voice, fresh.data.tier !== "free"), aspect_ratio: aspect, motion_enabled: motion.enabled, motion_type: motion.type,
         target_seconds: scenes.reduce((n, s) => n + s.seconds, 0),
       }).select("id").single();
@@ -224,17 +244,31 @@ export default function CharacterCreate() {
         catch (e) { toast.error(`Scene ${i + 1} voiceover: ${(e as Error).message || "failed"}. Its credits were returned; the video carries on without it.`); }
       }
       if (mode === "ai") {
+        let endingPath: string | undefined;
         for (const [i, row] of made.entries()) {
           setProgress(`Animating scene ${i + 1} of ${made.length}. This can take a few Minutes…`);
           try {
-            await animateScene(row.id, "start", scenes[i].seconds);
+            await animateScene(row.id, "start", scenes[i].seconds, scenes[i].continueFromPrevious !== false ? endingPath : undefined);
+            endingPath = undefined;
             for (;;) {
               await new Promise((r) => setTimeout(r, 8000));
               const st = await animateScene(row.id, "status");
-              if (st.status === "completed" || st.path) break;
+              if (st.status === "completed" || st.path) {
+                if (st.path && i + 1 < made.length && scenes[i + 1].continueFromPrevious !== false) {
+                  try {
+                    const signed = await signedUrls([st.path]);
+                    const frame = await captureClipEnd(signed[st.path]);
+                    const path = `${user.id}/${video.id}/continuity/${row.id}-end.png`;
+                    const { error } = await supabase.storage.from("video-assets").upload(path, frame, { contentType: "image/png", upsert: true });
+                    if (error) throw error;
+                    endingPath = path;
+                  } catch { toast.warning(`Scene ${i + 2} will use its own artwork because the previous ending couldn't be captured.`); }
+                }
+                break;
+              }
               if (st.status === "failed") { toast.error(`Scene ${i + 1}: ${st.error ?? "Animation failed"}. Its credits were returned and the still artwork is kept.`); break; }
             }
-          } catch (e) { toast.error(`Scene ${i + 1} animation: ${(e as Error).message || "failed"}. Its credits were returned and the still artwork is kept.`); }
+          } catch (e) { endingPath = undefined; toast.error(`Scene ${i + 1} animation: ${(e as Error).message || "failed"}. Its credits were returned and the still artwork is kept.`); }
         }
       }
       toast.success("Your character video is ready to play and download.");
@@ -334,13 +368,13 @@ export default function CharacterCreate() {
       </Accordion>
       <section id="character-scenes" aria-label="Your story scenes" className="mt-6 scroll-mt-40 rounded-lg border border-border bg-card p-4 md:p-6">
         <h2 className="font-display text-2xl font-semibold">Your story scenes</h2>
-        <p className="mb-5 mt-2 text-sm text-muted-foreground">AI-written stories appear here too. Select a scene to edit its story, dialogue, actions and background separately.</p>
+        <p className="mb-5 mt-2 text-sm text-muted-foreground">AI-written stories appear here too. Each scene has its own settings and Save button, in story order.</p>
         {madeVideoId && <p className="mb-5 rounded-md border border-tools-sky/30 bg-tools-sky/5 p-3 text-sm">Editing and saving your story is free. Your current video stays unchanged until you choose Generate Video again; new voiceovers and AI animation cost credits.</p>}
       <fieldset disabled={storyBusy || autoBusy || !!progress} className="grid min-w-0 gap-6">
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           {(() => { const cur = Math.min(selScene, scenes.length - 1);
             const pic = (s: StoryScene) => ({ style: s.background.kind === "colour" ? { background: s.background.value } : { backgroundImage: `url(${urls[s.background.path]})`, backgroundSize: "cover", backgroundPosition: "center" } });
-            return <div aria-label="Scenes" className="flex gap-3 overflow-x-auto pb-1">{scenes.map((s, i) => <button key={s.id} type="button" onClick={() => setSelScene(i)} aria-pressed={i === cur}
+            return <div aria-label="Scenes" className="flex gap-3 overflow-x-auto pb-1">{scenes.map((s, i) => <button key={s.id} type="button" onClick={() => { setSelScene(i); document.getElementById(`edit-scene-${s.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }); }} aria-pressed={i === cur}
               className={`shrink-0 text-left text-xs font-semibold ${i === cur ? "text-primary" : "text-muted-foreground"}`}>
               <div className={`relative overflow-hidden rounded-md border-2 ${i === cur ? "border-primary" : "border-border"} ${aspect === "9:16" ? "aspect-[9/16] w-20" : "aspect-video w-36"}`} {...pic(s)}>
                 {s.characters.map((p) => { const c = cast?.list.find((x) => x.id === p.characterId); const src = c && urls[c.images[0]?.path];
@@ -348,7 +382,7 @@ export default function CharacterCreate() {
               </div><span className="mt-1 block">Scene {i + 1}</span></button>)}
               <button type="button" disabled={scenes.length >= maxSceneCount} onClick={() => { setScenes((l) => [...l, newScene(l.length)]); setSelScene(scenes.length); }}
                 className={`flex shrink-0 items-center justify-center rounded-md border-2 border-dashed border-border text-muted-foreground hover:border-primary hover:text-primary disabled:opacity-50 ${aspect === "9:16" ? "aspect-[9/16] w-20" : "aspect-video w-36"}`} aria-label="Add scene"><Plus className="h-5 w-5" /></button></div>; })()}
-          {scenes.map((s, i) => i !== Math.min(selScene, scenes.length - 1) ? null : <section key={s.id} aria-label={`Scene ${i + 1}`} className="rounded-lg border border-border bg-card p-4">
+          {scenes.map((s, i) => <section key={s.id} id={`edit-scene-${s.id}`} aria-label={`Scene ${i + 1}`} className="scroll-mt-40 rounded-lg border border-border bg-card p-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="font-display text-lg font-semibold">Scene {i + 1}</h2>
               <div className="flex gap-1">
                 <Button size="icon" variant="ghost" aria-label={`Move scene ${i + 1} up`} disabled={i === 0} onClick={() => { setScenes((l) => moveScene(l, i, i - 1)); setSelScene(i - 1); }}><ArrowUp className="h-4 w-4" /></Button>
@@ -356,7 +390,7 @@ export default function CharacterCreate() {
                 <Button size="icon" variant="ghost" aria-label={`Duplicate scene ${i + 1}`} disabled={scenes.length >= maxSceneCount} onClick={() => { setScenes((l) => [...l.slice(0, i + 1), { ...structuredClone(s), id: crypto.randomUUID() }, ...l.slice(i + 1)]); setSelScene(i + 1); }}><Copy className="h-4 w-4" /></Button>
                 <Button size="icon" variant="ghost" aria-label={`Remove scene ${i + 1}`} disabled={scenes.length === 1} onClick={() => setScenes((l) => l.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button>
               </div></div>
-            <div className="grid gap-4">
+            <div className="grid min-w-0 gap-4">
               <div className="space-y-3">
                 <div className={`relative w-full overflow-hidden rounded-md border border-border ${aspect === "9:16" ? "mx-auto aspect-[9/16] max-w-lg" : "aspect-video"}`}
                   style={s.background.kind === "colour" ? { background: s.background.value } : { backgroundImage: `url(${urls[s.background.path]})`, backgroundSize: "cover", backgroundPosition: "center" }}
@@ -390,6 +424,10 @@ export default function CharacterCreate() {
                 <div><Label htmlFor={`desc-${s.id}`}>Scene description</Label><Textarea id={`desc-${s.id}`} maxLength={600} value={s.description} onChange={(e) => update(i, { description: e.target.value })} placeholder="A sunny garden in the morning" /></div>
                 <div><Label htmlFor={`act-${s.id}`}>Character action</Label><Input id={`act-${s.id}`} maxLength={300} value={s.action} onChange={(e) => update(i, { action: e.target.value })} placeholder="The fox waves while the rabbit walks towards him" />
                   {mode === "exact" && <p className="mt-1 text-xs text-muted-foreground">Exact mode keeps the artwork still and moves the camera. Choose AI animation for actions like walking or waving.</p>}</div>
+                <div><Label htmlFor={`env-${s.id}`}>Background motion</Label><Textarea id={`env-${s.id}`} maxLength={300} value={s.environmentMotion ?? ""} onChange={(e) => update(i, { environmentMotion: e.target.value })} placeholder="The river flows, leaves sway in the wind and birds fly overhead" />
+                  <p className="mt-1 text-xs text-muted-foreground">For AI animation: describe what moves, not a new location. Leave blank for natural movement that fits the scene.</p></div>
+                {i > 0 && <div className="rounded-md border border-border p-3 text-sm"><label className="flex items-start gap-2"><input type="checkbox" className="mt-1" checked={s.continueFromPrevious !== false} onChange={(e) => update(i, { continueFromPrevious: e.target.checked })} />Continue from the previous scene's ending</label>
+                  <p className="mt-1 text-xs text-muted-foreground">AI animation uses the previous clip's last frame as this scene's starting image, keeping the setting and positions. Turn off for a new setting or different characters. Smooth blending still applies.</p></div>}
                 <div><Label htmlFor={`nar-${s.id}`}>Narration or dialogue</Label><Textarea id={`nar-${s.id}`} rows={8} maxLength={1000} value={s.narration} onChange={(e) => update(i, { narration: e.target.value })} placeholder={'One sunny morning, the two friends went exploring.\nZeb: "Look over there!"'} />
                   {(() => { const here = s.characters.map((p) => cast?.list.find((c) => c.id === p.characterId)).filter(Boolean) as typeof cast.list;
                     return here.length ? <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><span>Add a line:</span>
@@ -402,6 +440,10 @@ export default function CharacterCreate() {
                     {CAMERAS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select></div>
                 </div>
               </div>
+            </div>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+              <p className="text-xs text-muted-foreground">Saves this scene's settings. Generate Video again to update the finished video.</p>
+              <Button type="button" variant="outline" disabled={saving || !!savingSceneId || aiBgBusy} onClick={() => saveScene(s, i)}>{savingSceneId === s.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}Save Scene {i + 1}</Button>
             </div>
           </section>)}
           <Button variant="outline" className="w-full" disabled={scenes.length >= maxSceneCount} onClick={() => { setScenes((l) => [...l, newScene(l.length)]); setSelScene(scenes.length); }}><Plus className="h-4 w-4" />Add scene</Button>
@@ -421,8 +463,8 @@ export default function CharacterCreate() {
           </div>
           <div className="rounded-md border border-border p-3 text-sm"><div className="flex justify-between font-semibold"><span>Estimated cost</span><span>{cost} credits</span></div>
             <p className="mt-1 text-xs text-muted-foreground">Voiceovers 2 credits per scene with narration{mode === "ai" ? ", plus 25 credits per animated scene" : ""}. Editing and previews are free.</p></div>
-          <Button variant="outline" className="w-full" disabled={saving || !!progress || storyBusy} onClick={() => save()}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}Save project</Button>
-          <Button size="lg" className="w-full" disabled={!!progress || storyBusy || aiBgBusy} onClick={() => generate()}>{progress ? <Loader2 className="h-4 w-4 animate-spin" /> : mode === "ai" ? <Sparkles className="h-4 w-4" /> : <Wand2 className="h-4 w-4" />}Generate Video</Button>
+          <Button variant="outline" className="w-full" disabled={saving || !!savingSceneId || !!progress || storyBusy} onClick={() => save()}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}Save project</Button>
+          <Button size="lg" className="w-full" disabled={saving || !!savingSceneId || !!progress || storyBusy || aiBgBusy} onClick={() => generate()}>{progress ? <Loader2 className="h-4 w-4 animate-spin" /> : mode === "ai" ? <Sparkles className="h-4 w-4" /> : <Wand2 className="h-4 w-4" />}Generate Video</Button>
           {progress && <p role="status" className="text-sm text-muted-foreground">{progress}</p>}
         </aside>
       </fieldset>
