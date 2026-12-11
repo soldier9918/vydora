@@ -3,8 +3,7 @@ import { Button } from "@/components/ui/button";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import { useAuth } from "@/hooks/useAuth";
-import BlackFridayHero from "@/components/BlackFridayHero";
-import { BLACK_FRIDAY_HERO, INITIAL_HERO, heroDuration, nextHero } from "@/lib/heroRotation";
+import { INITIAL_HERO, heroDuration, nextHero } from "@/lib/heroRotation";
 import HeroBackground from "@/components/HeroBackground";
 import HeroReel from "@/components/HeroReel";
 import HeroDotLogo from "@/components/HeroDotLogo";
@@ -69,22 +68,17 @@ export default function Landing() {
   const { user } = useAuth();
   const cta = user ? "/create" : "/auth?mode=signup";
   const [sample, setSample] = useState<VideoSample | null>(null);
-  // Black Friday participates in the same repeating rotation as the other heroes.
   const [mode, setMode] = useState(INITIAL_HERO);
-  const deal = mode === BLACK_FRIDAY_HERO;
   const headRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches && !deal) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const id = window.setTimeout(() => setMode(nextHero), heroDuration(mode));
     return () => clearTimeout(id);
-  }, [mode, deal]);
+  }, [mode]);
   return (
     <div className="min-h-screen">
       <SiteHeader />
       <main>
-        {deal ? (
-          <BlackFridayHero cta={cta} onWatchSample={() => setSample(HERO_SAMPLE)} />
-        ) : (
           <section className="bf-swap relative overflow-hidden">
             <div className="absolute inset-0 bg-glow" />
             <div className={`absolute inset-0 transition-opacity duration-[1500ms] ${mode === 1 ? "opacity-100" : "opacity-0"}`}><HeroBackground /></div>
@@ -97,9 +91,6 @@ export default function Landing() {
                 <h1 className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1 text-xs font-normal uppercase tracking-widest text-muted-foreground">
                   <span className="h-2 w-2 rounded-full bg-accent animate-pulse-dot" /> AI YouTube video generator &amp; faceless video maker
                 </h1>
-                <Link to="/pricing" className="inline-flex items-center gap-2 rounded-full bg-blackfriday px-3 py-1 text-xs font-bold uppercase tracking-widest text-blackfriday-foreground">
-                  Black Friday deal · ends Sunday 6 December 2026 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
               </div>
               <div ref={headRef} className={`transition-opacity duration-700 ${mode === 0 ? "invisible opacity-0" : "opacity-100"}`}>{mode !== 0 && <TypedHeadline />}{mode === 0 && <p className="text-5xl md:text-8xl font-extrabold leading-[0.95]" aria-hidden><span className="block">&nbsp;</span><span className="block">&nbsp;</span></p>}</div>
               <p className="mt-6 max-w-xl text-lg text-muted-foreground">
@@ -113,7 +104,6 @@ export default function Landing() {
               <p className="mt-4 text-sm text-muted-foreground">Free account with 20 credits · Make videos from £5 (125 credits) or with a monthly plan · No watermark</p>
             </div>
           </section>
-        )}
 
         <section id="how" className="container py-20">
           <div className="grid gap-px overflow-hidden rounded-xl border border-border bg-border md:grid-cols-3">
